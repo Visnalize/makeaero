@@ -29,16 +29,7 @@ export function SiteHeader() {
           href="/"
           className="flex items-center gap-2 font-bold text-slate-800 hover:text-brand-dark text-xl transition-colors"
         >
-          <span
-            aria-hidden
-            className="inline-block rounded-full w-5 h-5"
-            style={{
-              background:
-                "radial-gradient(circle at 35% 30%, #eafff9, #12c6a6 55%, #0a7d67 100%)",
-              boxShadow:
-                "inset 0 -2px 3px rgba(0,0,0,0.25), 0 1px 2px rgba(0,0,0,0.3)",
-            }}
-          />
+          <img src="/icon.svg" alt="" width={24} height={24} className="drop-shadow-sm" />
           Make Aero
         </Link>
 
