@@ -64,6 +64,20 @@ function escapeHtml(s: string) {
     .replace(/"/g, "&quot;");
 }
 
+// A busy scene behind the preview, so the blur and tint of the glass can be seen.
+const PREVIEW_WALLPAPER = [
+  "radial-gradient(circle at 16% 20%, #fffbe0 0 4%, rgba(255, 226, 120, 0.7) 6%, transparent 18%)",
+  "radial-gradient(circle at 72% 30%, transparent 0 6%, rgba(255, 255, 255, 0.85) 6.4% 7%, transparent 7.4%)",
+  "radial-gradient(circle at 86% 58%, transparent 0 4%, rgba(255, 255, 255, 0.85) 4.4% 5%, transparent 5.4%)",
+  "radial-gradient(circle at 40% 70%, rgba(255, 90, 160, 0.9) 0 2%, transparent 2.3%)",
+  "radial-gradient(circle at 46% 76%, rgba(255, 200, 40, 0.9) 0 1.6%, transparent 1.9%)",
+  "radial-gradient(circle at 58% 72%, rgba(170, 90, 255, 0.9) 0 1.8%, transparent 2.1%)",
+  "linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.35) 30% 33%, transparent 33% 48%, rgba(255, 255, 255, 0.25) 48% 49%, transparent 49%)",
+  "radial-gradient(70% 45% at 25% 100%, #2f8f2a 0 70%, transparent 71%)",
+  "radial-gradient(80% 50% at 90% 108%, #63c23d 0 70%, transparent 71%)",
+  "linear-gradient(#1f6fc4, #5fb2ec 55%, #c4ebff)",
+].join(", ");
+
 const TITLE_H = 30;
 const MENU_H = 29;
 const STATUS_H = 24;
@@ -162,10 +176,8 @@ export default function WindowGlassClient() {
   --tint: ${tint};
   --radius: ${radius}px;
   --glass-opacity: ${opacity};
-  /* Alpha is baked into the tint so the colour stays vivid while the gloss
-     highlights (layered on top) render at full strength. */
   --glass: rgb(var(--tint) / var(--glass-opacity));
-  --frame: 9px;
+  --frame: 8px;
 
   position: relative;
   isolation: isolate;
@@ -175,14 +187,12 @@ export default function WindowGlassClient() {
   font-size: 12px;
   color: #1b1b1b;
   box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.5),
-    0 0 26px rgb(var(--tint) / 0.28),
-    0 0 0 1px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.95),
-    inset 0 0 30px rgba(255, 255, 255, 0.28);
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 4px 22px 2px rgba(0, 0, 0, 0.45);
 }
 
-/* Colored glass sheet — vivid tint + specular gloss + diagonal sheen */
+/* Glass sheet: streaks, afterglow and highlight over the tint */
 .aero-window::before {
   content: "";
   position: absolute;
@@ -190,25 +200,24 @@ export default function WindowGlassClient() {
   z-index: -1;
   border-radius: var(--radius);
   background:
-    /* diagonal reflection streak */
-    linear-gradient(104deg, transparent 26%, rgba(255, 255, 255, 0.32) 42%, rgba(255, 255, 255, 0.05) 50%, transparent 64%),
-    /* bright top specular highlight */
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.2) 42%, rgba(255, 255, 255, 0) 54%),
-    /* soft vertical shade for depth */
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.12)),
-    /* colored glass tint */
+    linear-gradient(112deg,
+      transparent 18%, rgba(255, 255, 255, 0.14) 20%, transparent 24%,
+      transparent 44%, rgba(255, 255, 255, 0.1) 47%, rgba(255, 255, 255, 0.04) 52%, transparent 55%,
+      transparent 70%, rgba(255, 255, 255, 0.12) 72%, transparent 73.5%),
+    radial-gradient(90% 120px at 25% 0, rgba(255, 255, 255, 0.4), transparent),
+    linear-gradient(rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.08) 30px, rgba(255, 255, 255, 0.02)),
     var(--glass);
 }
 
-/* Frost whatever sits behind the window — the effect that makes it glass */
+/* Blur whatever sits behind the window: this is what makes it glass */
 .aero-window::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -2;
   border-radius: var(--radius);
-  -webkit-backdrop-filter: blur(18px) saturate(1.9);
-  backdrop-filter: blur(18px) saturate(1.9);
+  -webkit-backdrop-filter: blur(6px) saturate(1.3);
+  backdrop-filter: blur(6px) saturate(1.3);
 }
 
 /* ---- Title bar ---- */
@@ -216,15 +225,9 @@ export default function WindowGlassClient() {
   display: flex;
   align-items: flex-start;
   gap: 5px;
-  padding: 0 6px;
+  padding: 0 6px 0 var(--frame);
   min-height: ${TITLE_H}px;
   border-radius: var(--radius) var(--radius) 0 0;
-  /* faint self-contained brushed sheen */
-  background: repeating-linear-gradient(
-    108deg,
-    rgba(255, 255, 255, 0.05) 0 1px,
-    transparent 1px 5px
-  );
 }
 
 .aero-window .aero-titlebar-icon {
@@ -247,104 +250,98 @@ export default function WindowGlassClient() {
   text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 7px #fff, 0 0 10px #fff;
 }
 
-/* ---- Caption buttons (capsule hanging from the top edge) ---- */
+/* ---- Caption buttons (glass capsule hanging from the top edge) ---- */
 .aero-window .aero-caption {
   display: flex;
   flex: none;
-  border: 1px solid rgba(0, 0, 0, 0.35);
+  margin-top: 1px;
+  border: 1px solid rgba(0, 0, 0, 0.6);
   border-top: 0;
-  border-radius: 0 0 4px 4px;
+  border-radius: 0 0 5px 5px;
   overflow: hidden;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9),
-    1px 0 0 rgba(255, 255, 255, 0.7),
-    -1px 0 0 rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.66), 1px 0 0 rgba(255, 255, 255, 0.5), -1px 0 0 rgba(255, 255, 255, 0.5);
 }
 
 .aero-window .aero-caption button {
   appearance: none;
   -webkit-appearance: none;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 29px;
-  height: 20px;
+  width: 26px;
+  height: 19px;
   margin: 0;
   padding: 0;
   border: 0;
-  border-right: 1px solid rgba(0, 0, 0, 0.28);
-  color: rgba(0, 0, 0, 0.68);
+  border-right: 1px solid rgba(0, 0, 0, 0.45);
+  color: #fff;
   cursor: pointer;
   background: linear-gradient(
-    rgba(255, 255, 255, 0.55),
-    rgba(255, 255, 255, 0.28) 46%,
-    rgba(0, 0, 0, 0.08) 50%,
-    rgba(0, 0, 0, 0.08) 78%,
-    rgba(255, 255, 255, 0.4)
+    rgba(245, 245, 245, 0.57),
+    rgba(211, 211, 211, 0.45) 48%,
+    rgba(0, 0, 0, 0.18) 50%,
+    rgba(144, 150, 173, 0.31) 92%,
+    rgba(234, 236, 241, 0.58)
   );
-  transition: box-shadow 0.12s ease, background 0.12s ease, color 0.12s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 1px 0 0 rgba(255, 255, 255, 0.35);
 }
-
-.aero-window .aero-caption button:last-child {
+.aero-window .aero-caption .max {
+  width: 27px;
+}
+.aero-window .aero-caption .close {
+  width: 47px;
   border-right: 0;
-  min-width: 46px;
 }
 
-/* Glyphs drawn in pure CSS — no icon font, no images */
+/* White glyphs with a dark outline, drawn in CSS */
 .aero-window .aero-caption .min::before {
   content: "";
-  width: 10px;
+  width: 9px;
   height: 2px;
   margin-top: 6px;
   background: currentColor;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 0 1px rgba(30, 30, 40, 0.75);
 }
 .aero-window .aero-caption .max::before {
   content: "";
-  width: 11px;
-  height: 9px;
+  width: 9px;
+  height: 7px;
   border: 1px solid currentColor;
   border-top-width: 2px;
+  box-shadow: 0 0 0 1px rgba(30, 30, 40, 0.75), inset 0 0 0 1px rgba(30, 30, 40, 0.75);
 }
 .aero-window .aero-caption .close::before {
   content: "\\2715";
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1;
+  text-shadow: 1px 0 rgba(60, 10, 0, 0.7), -1px 0 rgba(60, 10, 0, 0.7), 0 1px rgba(60, 10, 0, 0.7), 0 -1px rgba(60, 10, 0, 0.7);
 }
 
-/* Hover / active — cyan Aero glow for min & max */
 .aero-window .aero-caption button:not(.close):hover {
-  color: #fff;
   background:
-    radial-gradient(120% 90% at 50% 130%, #3fd0e6, transparent 60%),
-    linear-gradient(#c3e3f4 48%, #1f79b0 50%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 8px 2px rgba(93, 196, 240, 0.85);
+    radial-gradient(70% 60% at 50% 100%, rgba(11, 254, 251, 0.9), transparent),
+    linear-gradient(#b6dbf3, #96c8e5 48%, #2581bd 50%, #1aaac8 70%, #2dd8e5);
 }
 .aero-window .aero-caption button:not(.close):active {
   background:
-    radial-gradient(120% 90% at 50% 130%, #12e6e6, transparent 60%),
-    linear-gradient(#8fb3c9 48%, #0d3350 50%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+    radial-gradient(70% 60% at 50% 100%, rgba(18, 230, 230, 0.9), transparent),
+    linear-gradient(#8fb3c9, #7aa0b8 48%, #0d3350 50%, #0e5a78);
 }
 
-/* Close button — red */
 .aero-window .aero-caption .close {
-  color: #fff;
-  background:
-    radial-gradient(circle at -30% 50%, rgba(0, 0, 0, 0.4) 6%, transparent 55%),
-    radial-gradient(circle at 130% 50%, rgba(0, 0, 0, 0.4) 6%, transparent 55%),
-    linear-gradient(#e6a99f, #d16b5b 48%, #cf4b34 50%, #d8654c);
+  background: linear-gradient(#e6a99f, #d78a7c 48%, #c74a33 50%, #c9583e 80%, #d8866a);
 }
 .aero-window .aero-caption .close:hover {
   background:
-    radial-gradient(120% 90% at 50% 130%, #ff9a86, transparent 60%),
-    linear-gradient(#ffc0b5 48%, #d40a0a 50%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 8px 2px rgba(255, 80, 48, 0.85);
+    radial-gradient(60% 50% at 50% 100%, rgba(245, 230, 119, 0.95), transparent),
+    linear-gradient(#fb9d8b, #f1745e 48%, #d22202 50%, #d7461a 75%, #e69a2f);
 }
 .aero-window .aero-caption .close:active {
   background:
-    radial-gradient(120% 90% at 50% 130%, #ff3a1a, transparent 60%),
-    linear-gradient(#c94a3a 48%, #8b0000 50%);
+    radial-gradient(60% 50% at 50% 100%, rgba(230, 160, 40, 0.9), transparent),
+    linear-gradient(#d99a8c, #c56a55 48%, #8b1500 50%, #a63a0a);
 }
 
 /* ---- Menu bar ---- */
@@ -353,9 +350,9 @@ export default function WindowGlassClient() {
   align-items: stretch;
   margin: 0 var(--frame);
   background: linear-gradient(#ffffff 0%, #eef2f9 45%, #dbe3f1 55%, #e9eef8 100%);
-  border: 1px solid rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(0, 0, 0, 0.55);
   border-bottom: 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 .aero-window .aero-menubar span {
   padding: 4px 10px;
@@ -373,16 +370,15 @@ export default function WindowGlassClient() {
   margin: 0 var(--frame);
   padding: 12px;
   min-height: ${bodyMinHeight}px;
-  background: #f0f0f0;
+  background: #fff;
   color: #1b1b1b;
-  border: 1px solid rgba(0, 0, 0, 0.5);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
   white-space: pre-wrap;
   overflow: auto;
 }
 .aero-window .aero-body:last-child {
   margin-bottom: var(--frame);
-  border-radius: 0 0 3px 3px;
 }
 
 /* ---- Status bar ---- */
@@ -398,7 +394,6 @@ export default function WindowGlassClient() {
   background: linear-gradient(#f7f9fc, #e4e9f2);
   border: 1px solid rgba(0, 0, 0, 0.4);
   border-top: 0;
-  border-radius: 0 0 3px 3px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 .aero-window .aero-statusbar .aero-status-grow {
@@ -423,6 +418,18 @@ export default function WindowGlassClient() {
     linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08) 44%, rgba(255, 255, 255, 0) 46%),
     color-mix(in srgb, rgb(var(--tint)) 20%, #d4d4d4);
   opacity: 0.82;
+}
+.aero-window.inactive .aero-caption .close:not(:hover):not(:active) {
+  background: linear-gradient(
+    rgba(245, 245, 245, 0.57),
+    rgba(211, 211, 211, 0.45) 48%,
+    rgba(0, 0, 0, 0.18) 50%,
+    rgba(144, 150, 173, 0.31) 92%,
+    rgba(234, 236, 241, 0.58)
+  );
+}
+.aero-window.inactive .aero-caption {
+  border-color: rgba(0, 0, 0, 0.4);
 }
 .aero-window.inactive .aero-titlebar-text {
   color: #5a5a5a;
@@ -602,6 +609,7 @@ export default function WindowGlassClient() {
                   showTaskbar && "pb-16",
                 )}
               >
+                <div aria-hidden className="absolute inset-0 rounded-[inherit]" style={{ background: PREVIEW_WALLPAPER }} />
                 <style>{generateCSS()}</style>
                 <div className={active ? "aero-window" : "aero-window inactive"}>
                   <div className="aero-titlebar">

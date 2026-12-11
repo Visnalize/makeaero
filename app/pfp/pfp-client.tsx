@@ -59,6 +59,53 @@ function traceShape(ctx: CanvasRenderingContext2D, S: number, inset: number, sha
   }
 }
 
+function glow(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, rx: number, ry: number, rot: number,
+  hsl: string, a: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `hsl(${hsl} / ${a})`);
+  g.addColorStop(0.4, `hsl(${hsl} / ${a * 0.6})`);
+  g.addColorStop(1, `hsl(${hsl} / 0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+  ctx.restore();
+}
+
+function vertical(ctx: CanvasRenderingContext2D, S: number, stops: [number, string][]) {
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  stops.forEach(([t, c]) => g.addColorStop(t, c));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+}
+
+function drawBubble(ctx: CanvasRenderingContext2D, bx: number, by: number, br: number, hueShift: number) {
+  const fill = ctx.createRadialGradient(bx, by, br * 0.2, bx, by, br);
+  fill.addColorStop(0, "rgba(255,255,255,0.04)");
+  fill.addColorStop(1, "rgba(255,255,255,0.22)");
+  ctx.beginPath();
+  ctx.arc(bx, by, br, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+
+  const conic = ctx.createConicGradient(hueShift, bx, by);
+  [0, 60, 140, 220, 300, 360].forEach((deg) =>
+    conic.addColorStop(deg / 360, `hsl(${deg} 80% 82% / 0.55)`)
+  );
+  ctx.beginPath();
+  ctx.arc(bx, by, br - br * 0.05, 0, Math.PI * 2);
+  ctx.strokeStyle = conic;
+  ctx.lineWidth = Math.max(1, br * 0.1);
+  ctx.stroke();
+
+  glow(ctx, bx - br * 0.35, by - br * 0.4, br * 0.32, br * 0.2, -0.5, "0 0% 100%", 0.9);
+}
+
 function drawBackground(
   ctx: CanvasRenderingContext2D,
   S: number,
@@ -66,168 +113,120 @@ function drawBackground(
   hue: number,
   rand: () => number
 ) {
-  const warm = hue < 45 || hue > 330;
+  const h = hue;
 
   if (scene === "solid") {
-    // Glossy sphere-like fill
     const g = ctx.createRadialGradient(S * 0.38, S * 0.34, S * 0.05, S * 0.5, S * 0.55, S * 0.7);
-    g.addColorStop(0, `hsl(${hue} 75% 72%)`);
-    g.addColorStop(0.55, `hsl(${hue} 70% 52%)`);
-    g.addColorStop(1, `hsl(${hue} 72% 32%)`);
+    g.addColorStop(0, `hsl(${h} 75% 72%)`);
+    g.addColorStop(0.55, `hsl(${h} 70% 52%)`);
+    g.addColorStop(1, `hsl(${h} 72% 32%)`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, S, S);
     return;
   }
 
-  // Base vertical gradient per environment
-  const sky = ctx.createLinearGradient(0, 0, 0, S);
-  if (scene === "underwater") {
-    sky.addColorStop(0, `hsl(${hue} 78% 58%)`);
-    sky.addColorStop(0.5, `hsl(${hue} 72% 34%)`);
-    sky.addColorStop(1, `hsl(${hue + 8} 78% 14%)`);
-  } else if (scene === "aurora") {
-    sky.addColorStop(0, `hsl(${hue + 5} 60% 8%)`);
-    sky.addColorStop(0.55, `hsl(${hue} 52% 15%)`);
-    sky.addColorStop(1, `hsl(${hue - 8} 46% 26%)`);
-  } else {
-    sky.addColorStop(0, `hsl(${hue} 82% 54%)`);
-    sky.addColorStop(0.45, `hsl(${hue} 66% 72%)`);
-    sky.addColorStop(1, `hsl(${hue} 40% 92%)`);
-  }
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, S, S);
-
-  // Meadow grass foot
-  if (scene === "meadow") {
-    const gTop = S * 0.72;
-    const grass = ctx.createLinearGradient(0, gTop, 0, S);
-    grass.addColorStop(0, "hsla(128,55%,52%,0)");
-    grass.addColorStop(0.25, "hsla(128,55%,42%,0.95)");
-    grass.addColorStop(1, "hsl(122,62%,26%)");
-    ctx.fillStyle = grass;
-    ctx.fillRect(0, gTop, S, S - gTop);
+  ctx.save();
+  ctx.globalCompositeOperation = "source-over";
+  if (scene === "sky" || scene === "meadow") {
+    vertical(ctx, S, [[0, `hsl(${h} 80% 48%)`], [0.55, `hsl(${h} 72% 68%)`], [1, `hsl(${h} 55% 86%)`]]);
+    glow(ctx, S * 0.76, S * 0.16, S * 0.55, S * 0.55, 0, "50 100% 97%", 0.85);
   }
 
-  // Aurora ribbons
-  if (scene === "aurora") {
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    ctx.filter = `blur(${Math.round(S * 0.02)}px)`;
-    for (let i = 0; i < 3; i++) {
-      const cx = S * (0.25 + i * 0.28);
-      const rH = 120 + i * 45 + rand() * 40;
-      const grad = ctx.createLinearGradient(0, 0, 0, S * 0.75);
-      grad.addColorStop(0, `hsla(${rH},90%,65%,0)`);
-      grad.addColorStop(0.5, `hsla(${rH},90%,62%,0.6)`);
-      grad.addColorStop(1, `hsla(${rH + 50},90%,66%,0)`);
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = S * 0.06;
-      ctx.beginPath();
-      for (let s = 0; s <= 24; s++) {
-        const t = s / 24;
-        const x = cx + Math.sin(t * 6 + i) * S * 0.06;
-        const y = t * S * 0.78;
-        s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      }
-      ctx.stroke();
+  if (scene === "sky") {
+    // Overlapping soft puffs read as one cloud bank, even at small sizes.
+    for (let i = 0; i < 6; i++) {
+      const r = S * (0.17 + rand() * 0.08);
+      glow(ctx, S * (i * 0.2 + rand() * 0.06), S * (0.9 - rand() * 0.1), r, r * 0.7, 0, "0 0% 100%", 0.95);
     }
-    ctx.restore();
   }
 
-  // Light bloom (day/sunset)
-  if (scene !== "aurora") {
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    const gx = S * 0.74;
-    const gy = S * 0.2;
-    const col = warm ? "255,235,200" : "255,255,255";
-    const bloom = ctx.createRadialGradient(gx, gy, 0, gx, gy, S * 0.6);
-    bloom.addColorStop(0, `rgba(${col},0.85)`);
-    bloom.addColorStop(0.35, `rgba(${col},0.3)`);
-    bloom.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = bloom;
-    ctx.fillRect(0, 0, S, S);
-    ctx.restore();
-  }
-
-  // Underwater god-rays
-  if (scene === "underwater") {
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    for (let i = 0; i < 5; i++) {
-      const x = (i / 5) * S + rand() * S * 0.05;
-      const w = S * (0.03 + (i % 2) * 0.02);
-      const g = ctx.createLinearGradient(x, 0, x + S * 0.14, S);
-      g.addColorStop(0, "rgba(255,255,255,0.3)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
+  if (scene === "meadow") {
+    for (let i = 0; i < 4; i++) {
+      const r = S * (0.12 + rand() * 0.06);
+      glow(ctx, S * (i * 0.3 + rand() * 0.1), S * (0.66 - rand() * 0.06), r, r * 0.6, 0, "0 0% 100%", 0.8);
+    }
+    const hill = (x: number, y: number, rx: number, ry: number, l: number) => {
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x + w, 0);
-      ctx.lineTo(x + w + S * 0.16, S);
-      ctx.lineTo(x + S * 0.16, S);
-      ctx.closePath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      const g = ctx.createLinearGradient(0, y - ry, 0, S);
+      g.addColorStop(0, `hsl(105 62% ${l}%)`);
+      g.addColorStop(1, `hsl(130 68% ${l - 28}%)`);
+      ctx.fillStyle = g;
+      ctx.fill();
+    };
+    hill(S * 0.95, S * 1.22, S * 0.75, S * 0.5, 50);
+    hill(S * 0.25, S * 1.28, S * 0.95, S * 0.5, 58);
+    glow(ctx, S * 0.35, S * 0.82, S * 0.35, S * 0.08, -0.08, "90 90% 85%", 0.5);
+  }
+
+  if (scene === "underwater") {
+    vertical(ctx, S, [[0, `hsl(${h} 80% 58%)`], [0.55, `hsl(${h} 75% 34%)`], [1, `hsl(${h + 10} 80% 14%)`]]);
+    glow(ctx, S * 0.5, -S * 0.05, S * 0.8, S * 0.35, 0, `${h} 90% 92%`, 0.85);
+    const ox = S * (0.4 + rand() * 0.2);
+    for (let i = 0; i < 4; i++) {
+      const ang = -0.45 + i * 0.3 + (rand() - 0.5) * 0.1;
+      const len = S * (0.55 + rand() * 0.2);
+      glow(ctx, ox + Math.sin(-ang) * len, -S * 0.1 + Math.cos(ang) * len, S * 0.05, len, ang, `${h} 80% 95%`, 0.3);
+    }
+  }
+
+  if (scene === "sunset") {
+    vertical(ctx, S, [
+      [0, `hsl(${h + 235} 45% 42%)`],
+      [0.45, `hsl(${h + 320} 60% 66%)`],
+      [0.75, `hsl(${h + 10} 92% 66%)`],
+      [1, `hsl(${h + 25} 95% 76%)`],
+    ]);
+    glow(ctx, S * 0.5, S * 0.8, S * 0.5, S * 0.45, 0, `${h + 30} 100% 85%`, 0.9);
+    glow(ctx, S * 0.5, S * 0.8, S * 0.12, S * 0.12, 0, "45 100% 97%", 1);
+    glow(ctx, S * 0.3, S * 0.56, S * 0.45, S * 0.04, 0.05, `${h + 5} 90% 82%`, 0.55);
+    glow(ctx, S * 0.75, S * 0.64, S * 0.4, S * 0.035, -0.04, `${h + 340} 80% 80%`, 0.45);
+  }
+
+  if (scene === "aurora") {
+    const g = ctx.createRadialGradient(S * 0.5, S * 1.1, 0, S * 0.5, S * 1.1, S * 1.1);
+    g.addColorStop(0, `hsl(${h} 50% 30%)`);
+    g.addColorStop(1, `hsl(${h + 5} 60% 7%)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 25; i++) {
+      ctx.beginPath();
+      ctx.arc(rand() * S, rand() * S * 0.7, S * (0.002 + rand() * 0.003), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${0.3 + rand() * 0.5})`;
       ctx.fill();
     }
-    ctx.restore();
-  }
-
-  // Bokeh
-  ctx.save();
-  ctx.globalCompositeOperation = "screen";
-  const bokehN = scene === "aurora" ? 26 : 16;
-  for (let i = 0; i < bokehN; i++) {
-    const bx = rand() * S;
-    const by = rand() * S;
-    const br = S * (0.006 + rand() * 0.03);
-    const g = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-    g.addColorStop(0, `rgba(255,255,255,${0.1 + rand() * 0.35})`);
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(bx, by, br, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalCompositeOperation = "screen";
+    const curtains: [number, number, number, number][] = [
+      [0.28, 0.42, -0.45, 150],
+      [0.58, 0.34, -0.1, 165],
+      [0.82, 0.48, 0.3, 285],
+    ];
+    curtains.forEach(([x, y, rot, ch]) => {
+      const c = ch + (rand() - 0.5) * 20;
+      glow(ctx, S * x, S * y, S * 0.11, S * 0.42, rot, `${c} 90% 60%`, 0.6);
+      glow(ctx, S * x, S * (y - 0.05), S * 0.04, S * 0.32, rot, `${c} 90% 80%`, 0.4);
+    });
   }
   ctx.restore();
 
-  // A few iridescent bubbles
-  const bubbleN = 5;
-  for (let i = 0; i < bubbleN; i++) {
-    const bx = rand() * S;
-    const by = rand() * S * 0.9 + S * 0.05;
-    const br = S * (0.04 + rand() * 0.07);
-    const hueShift = rand() * 360;
-    const op = 0.5 + rand() * 0.3;
+  // Same sphere shading as Solid Glossy, so every scene reads as one glossy badge.
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  glow(ctx, S * 0.5, S * 0.95, S * 0.45, S * 0.25, 0, "0 0% 100%", scene === "aurora" ? 0.12 : 0.3);
+  ctx.restore();
+  const edge = ctx.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S * 0.72);
+  edge.addColorStop(0, `hsl(${h} 60% 15% / 0)`);
+  edge.addColorStop(1, `hsl(${h} 60% 15% / 0.35)`);
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, S, S);
 
-    const fill = ctx.createRadialGradient(bx, by, br * 0.1, bx, by, br);
-    fill.addColorStop(0, "rgba(255,255,255,0.3)");
-    fill.addColorStop(0.7, "rgba(255,255,255,0.07)");
-    fill.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.beginPath();
-    ctx.arc(bx, by, br, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    const seg = 40;
-    const rimW = Math.max(1, br * 0.16);
-    for (let s = 0; s < seg; s++) {
-      const a0 = (s / seg) * Math.PI * 2;
-      const a1 = ((s + 1) / seg) * Math.PI * 2;
-      const rh = ((s / seg) * 360 + hueShift) % 360;
-      ctx.beginPath();
-      ctx.arc(bx, by, br - rimW / 2, a0, a1 + 0.02);
-      ctx.strokeStyle = `hsla(${rh},90%,75%,${op * 0.6})`;
-      ctx.lineWidth = rimW;
-      ctx.stroke();
+  if (scene === "sky" || scene === "meadow" || scene === "underwater") {
+    for (let i = 0; i < 3; i++) {
+      const left = i % 2 === 0;
+      const bx = S * (left ? 0.1 + rand() * 0.12 : 0.78 + rand() * 0.12);
+      const by = S * (0.2 + rand() * 0.6);
+      drawBubble(ctx, bx, by, S * (0.035 + rand() * 0.04), rand() * Math.PI * 2);
     }
-    ctx.restore();
-
-    ctx.beginPath();
-    ctx.ellipse(bx - br * 0.3, by - br * 0.32, br * 0.24, br * 0.16, -0.4, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255,255,255,${Math.min(op + 0.25, 1)})`;
-    ctx.fill();
   }
 }
 
@@ -270,33 +269,28 @@ function render(canvas: HTMLCanvasElement, S: number, o: RenderOpts) {
     ctx.drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
   }
 
-  // Text subject
   if (o.content === "initials" && o.initials.trim()) {
-    ctx.fillStyle = o.initialsColor;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = `700 ${Math.round(S * 0.4)}px "Segoe UI", "Myriad Pro", system-ui, sans-serif`;
-    ctx.shadowColor = "rgba(0,0,0,0.28)";
-    ctx.shadowBlur = S * 0.02;
-    ctx.shadowOffsetY = S * 0.01;
-    ctx.fillText(o.initials.trim().slice(0, 2).toUpperCase(), S / 2, S * 0.54);
-    ctx.shadowColor = "transparent";
+    drawGlossyText(ctx, S, o.initials.trim().slice(0, 2).toUpperCase(), o.initialsColor, o.hue);
   }
   if (o.content === "emoji" && o.emoji.trim()) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `${Math.round(S * 0.56)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.shadowColor = `hsl(${o.hue} 60% 15% / 0.4)`;
+    ctx.shadowBlur = S * 0.03;
+    ctx.shadowOffsetY = S * 0.012;
+    ctx.font = `${Math.round(S * 0.5)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
     ctx.fillText([...o.emoji.trim()][0] ?? "", S / 2, S * 0.54);
+    ctx.shadowColor = "rgba(0,0,0,0)";
   }
 
   // Glossy sheen (Web 2.0 badge dome)
   if (o.gloss > 0) {
-    const grad = ctx.createLinearGradient(0, 0, 0, S * 0.62);
+    const grad = ctx.createLinearGradient(0, 0, 0, S * 0.5);
     grad.addColorStop(0, `rgba(255,255,255,${0.6 * o.gloss})`);
-    grad.addColorStop(1, "rgba(255,255,255,0)");
+    grad.addColorStop(1, `rgba(255,255,255,${0.06 * o.gloss})`);
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.ellipse(S / 2, S * 0.1, S * 0.66, S * 0.42, 0, 0, Math.PI * 2);
+    ctx.ellipse(S / 2, S * 0.06, S * 0.62, S * 0.44, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -304,39 +298,67 @@ function render(canvas: HTMLCanvasElement, S: number, o: RenderOpts) {
 
   // Rim (drawn on top, inset so the full stroke stays visible)
   if (o.rim !== "none") {
-    const lw = o.rim === "bubble" ? S * 0.05 : S * 0.045;
+    const lw = S * 0.024;
+    traceShape(ctx, S, lw / 2, o.shape);
     if (o.rim === "ring") {
-      traceShape(ctx, S, lw / 2, o.shape);
       const g = ctx.createLinearGradient(0, 0, 0, S);
       g.addColorStop(0, "rgba(255,255,255,0.95)");
-      g.addColorStop(0.5, "rgba(255,255,255,0.35)");
-      g.addColorStop(1, "rgba(120,150,180,0.85)");
+      g.addColorStop(0.5, "rgba(255,255,255,0.45)");
+      g.addColorStop(1, `hsl(${o.hue} 30% 60% / 0.85)`);
       ctx.strokeStyle = g;
-      ctx.lineWidth = lw;
-      ctx.stroke();
-      // inner highlight
-      traceShape(ctx, S, lw + 1, o.shape);
-      ctx.strokeStyle = "rgba(255,255,255,0.5)";
-      ctx.lineWidth = Math.max(1, S * 0.006);
-      ctx.stroke();
     } else {
-      // Iridescent bubble rim via conic rainbow
-      traceShape(ctx, S, lw / 2, o.shape);
       const conic = ctx.createConicGradient(2.6, S / 2, S / 2);
-      const stops = [0, 45, 130, 200, 270, 320, 360];
-      stops.forEach((deg) =>
-        conic.addColorStop(deg / 360, `hsla(${deg}, 90%, 72%, 0.95)`)
+      [0, 60, 140, 210, 280, 330, 360].forEach((deg) =>
+        conic.addColorStop(deg / 360, `hsl(${deg} 65% 85% / 0.8)`)
       );
       ctx.strokeStyle = conic;
-      ctx.lineWidth = lw;
-      ctx.stroke();
-      // glassy inner + outer highlight
-      traceShape(ctx, S, lw + 1, o.shape);
-      ctx.strokeStyle = "rgba(255,255,255,0.55)";
-      ctx.lineWidth = Math.max(1, S * 0.008);
-      ctx.stroke();
     }
+    ctx.lineWidth = lw;
+    ctx.stroke();
+    traceShape(ctx, S, 0.5, o.shape);
+    ctx.strokeStyle = `hsl(${o.hue} 40% 20% / 0.35)`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    traceShape(ctx, S, lw + 0.5, o.shape);
+    ctx.strokeStyle = "rgba(255,255,255,0.6)";
+    ctx.lineWidth = Math.max(1, S * 0.004);
+    ctx.stroke();
   }
+}
+
+function drawGlossyText(ctx: CanvasRenderingContext2D, S: number, text: string, color: string, hue: number) {
+  const font = `700 ${Math.round(S * 0.32)}px "Segoe UI", "Myriad Pro", system-ui, sans-serif`;
+  const layer = document.createElement("canvas");
+  layer.width = layer.height = S;
+  const t = layer.getContext("2d")!;
+  t.font = font;
+  t.textAlign = "center";
+  t.textBaseline = "middle";
+  t.fillStyle = color;
+  t.fillText(text, S / 2, S * 0.53);
+
+  t.globalCompositeOperation = "source-atop";
+  const g = t.createLinearGradient(0, S * 0.38, 0, S * 0.66);
+  g.addColorStop(0, "rgba(255,255,255,0.55)");
+  g.addColorStop(0.48, "rgba(255,255,255,0.1)");
+  g.addColorStop(0.52, "rgba(0,0,0,0.04)");
+  g.addColorStop(1, "rgba(0,0,0,0.16)");
+  t.fillStyle = g;
+  t.fillRect(0, 0, S, S);
+
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = `hsl(${hue} 60% 20% / 0.3)`;
+  ctx.lineWidth = S * 0.012;
+  ctx.strokeText(text, S / 2, S * 0.53);
+  ctx.shadowColor = `hsl(${hue} 60% 15% / 0.45)`;
+  ctx.shadowBlur = S * 0.03;
+  ctx.shadowOffsetY = S * 0.012;
+  ctx.drawImage(layer, 0, 0);
+  ctx.restore();
 }
 
 export default function PfpClient() {

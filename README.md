@@ -21,8 +21,8 @@ Create Frutiger Aero-style buttons with customizable sizes, colors, and glossy e
 
 Generate glossy orb and soap-bubble effects in two modes:
 
-- **CSS Orb** - configure size, color, saturation, and gloss intensity to generate pure CSS code with a radial gradient sphere and specular highlight
-- **Image Orb** - upload your own logo or image, composite it inside a glossy orb effect, and download as a high-res PNG
+- **CSS Orb** - configure size, color, saturation, and gloss intensity to generate pure CSS code: a layered glass sphere with a bottom glow, thin rim and crisp top highlight
+- **Image Orb** - upload your own logo or image; it is set inside the glass with a soft edge. Download as a high-res PNG
 - **Soap Bubble style** - switch either mode to a transparent, thin-film glass bubble with an iridescent rainbow rim, available as CSS or a downloadable transparent PNG
 
 ### Window Glass Generator
@@ -30,23 +30,25 @@ Generate glossy orb and soap-bubble effects in two modes:
 Generate a self-contained Windows 7 Aero-style glass window — our own implementation with **zero dependencies** (no framework, no icon fonts, no images). Copy the CSS and HTML and drop it on any background.
 
 - Configurable window title, dimensions, and body content
-- Glass color, opacity, and border-radius controls, with real `backdrop-filter` frosting
-- Glossy caption buttons (minimize/maximize/close) drawn in pure CSS with authentic Aero hover glows
+- The 16 Windows 7 glass colors plus a custom hue, opacity and border-radius controls, with real `backdrop-filter` blur, glass streaks and afterglow
+- Caption buttons (minimize/maximize/close) at Windows 7 sizes, drawn in pure CSS with the real Aero colors and hover glows
 - Optional menu bar (File, Edit, Format, View, Help) and status bar with resize gripper
 - Active / inactive (focused) window states
 - Copy both CSS and HTML output
 
 ### Aero Wallpaper Generator
 
-Generate the iconic Frutiger Aero wallpaper across a range of scenes — glowing skies, floating iridescent bubbles, drifting clouds, underwater god-rays and aurora nights.
+Generate the iconic Frutiger Aero wallpaper across a range of scenes — sunlit clouds, green hills, underwater light and aurora nights, with floating iridescent bubbles.
 
 - **Scene presets** - Clear Sky, Meadow, Sunset, Underwater, and Aurora Night, one click away
-- **3 environments** - Day Sky, Underwater (deep gradient + descending god-rays), and Night (aurora ribbons + stars)
-- 4 resolution presets (Desktop HD, 2K, Square, Mobile)
+- **3 environments** - Day Sky, Underwater (surface caustics + light shafts), and Night (aurora curtains + stars over dark hills)
+- 5 resolution presets (Desktop HD, 2K, Square, Mobile, Modern phone)
 - 5 color presets + custom hue picker, adjustable sun position
-- Layered scene elements: iridescent bubbles, bokeh/stars, drifting clouds, light rays, grass horizon, vignette, and optional film grain
-- Adjustable element density with a shuffleable random layout
-- Download as a high-res PNG, or copy an approximate CSS background
+- Noise-based clouds, light rays, caustics and aurora, so no two shapes repeat
+- Depth layers: near and far clouds and hills, softer bubbles in the distance
+- Color grading, vignette and film grain
+- Adjustable bubbles, bokeh/stars and cloud cover, with a shuffleable random layout
+- Download as a high-res PNG, or copy a lightweight CSS background
 
 ### Aero PFP Generator
 
@@ -54,6 +56,7 @@ Make a glossy Frutiger Aero profile picture (avatar) and download it as a transp
 
 - Content: upload a photo/logo, or use **initials** (with color) or an **emoji**
 - Aero scene backgrounds: Sky, Meadow, Underwater, Sunset, Aurora Night, or a solid glossy color, with a custom hue picker
+- Glossy initials with a soft shadow in the scene color
 - Circle or rounded-square (squircle) shape
 - Glossy Web 2.0 sheen with adjustable intensity
 - Rim styles: none, glossy ring, or iridescent bubble

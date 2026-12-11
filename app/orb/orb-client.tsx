@@ -31,18 +31,25 @@ const huePresets: Record<string, number> = {
   cyan: 200,
 };
 
-function hslToHex(h: number, s: number, l: number): string {
-  l /= 100;
-  s /= 100;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n: number) => {
-    const k = (n + h / 30) % 12;
-    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-    return Math.round(255 * color)
-      .toString(16)
-      .padStart(2, "0");
-  };
-  return `#${f(0)}${f(8)}${f(4)}`;
+const oklch = (l: number, c: number, h: number, a = 1) => `oklch(${l}% ${c} ${h} / ${a})`;
+const white = (a: number) => `rgba(255, 255, 255, ${a})`;
+
+// The faded edge makes the logo sit inside the glass, not on top of it.
+function softImage(img: HTMLImageElement, box: number, inner: number, outer: number) {
+  const c = document.createElement("canvas");
+  c.width = c.height = Math.ceil(box);
+  const g = c.getContext("2d")!;
+  const k = Math.min(box / img.width, box / img.height);
+  const w = img.width * k;
+  const h = img.height * k;
+  g.drawImage(img, (box - w) / 2, (box - h) / 2, w, h);
+  g.globalCompositeOperation = "destination-in";
+  const m = g.createRadialGradient(box / 2, box / 2, inner, box / 2, box / 2, outer);
+  m.addColorStop(0, "#000");
+  m.addColorStop(1, "rgba(0, 0, 0, 0)");
+  g.fillStyle = m;
+  g.fillRect(0, 0, box, box);
+  return c;
 }
 
 export default function OrbClient() {
@@ -142,46 +149,45 @@ export default function OrbClient() {
 }`;
     }
 
+    const px = (k: number) => Math.max(1, Math.round(size * k));
     return `/* Frutiger Aero Glossy Orb CSS */
 .glossy-orb {
   --hue: ${hue};
   --sat: ${sat};
-  --gloss: ${gloss};
 
   width: ${size}px;
   height: ${size}px;
   border-radius: 50%;
   position: relative;
 
-  /* Sphere gradient with OKLCH */
-  background: radial-gradient(
-    circle at 35% 35%,
-    rgba(255, 255, 255, var(--gloss)),
-    oklch(65% var(--sat) var(--hue)) 50%,
-    oklch(35% var(--sat) var(--hue)) 100%
-  );
+  /* Light enters at the top and collects at the bottom */
+  background:
+    radial-gradient(circle at 50% 88%, oklch(92% var(--sat) var(--hue) / 0.75), transparent 40%),
+    radial-gradient(120% 120% at 50% 90%,
+      oklch(78% var(--sat) var(--hue)),
+      oklch(58% var(--sat) var(--hue)) 45%,
+      oklch(30% var(--sat) var(--hue)) 100%);
 
-  /* Depth shadows */
   box-shadow:
-    inset 0 -4px 8px rgba(0, 0, 0, 0.3),
-    0 8px 24px rgba(0, 0, 0, 0.4);
+    inset 0 0 0 ${px(0.006)}px oklch(25% var(--sat) var(--hue) / 0.6),
+    inset 0 0 0 ${px(0.012)}px rgba(255, 255, 255, 0.35),
+    inset 0 0 ${px(0.1)}px oklch(25% var(--sat) var(--hue) / 0.5),
+    0 ${px(0.025)}px ${px(0.06)}px oklch(25% var(--sat) var(--hue) / 0.35);
 }
 
-/* Specular highlight */
+/* Top highlight */
 .glossy-orb::after {
   content: "";
   position: absolute;
-  top: 8%;
-  left: 18%;
-  width: 45%;
-  height: 35%;
-  background: radial-gradient(
-    ellipse,
-    rgba(255, 255, 255, ${Math.min(gloss + 0.1, 1).toFixed(2)}),
-    transparent
-  );
+  top: 3%;
+  left: 17%;
+  width: 66%;
+  height: 46%;
   border-radius: 50%;
-  transform: rotate(-20deg);
+  background: linear-gradient(
+    rgba(255, 255, 255, ${(0.25 + gloss * 0.7).toFixed(2)}),
+    rgba(255, 255, 255, 0.04)
+  );
   pointer-events: none;
 }`;
   };
@@ -203,164 +209,127 @@ export default function OrbClient() {
 
     const cx = size / 2;
     const cy = size / 2;
-    const r = size / 2 - 4;
-    const hue = getCurrentHue();
+    const r = size * 0.44;
+    const h = getCurrentHue();
+    const c = saturation[0];
     const gloss = glossIntensity[0];
-
-    // Map OKLCH-ish values to HSL for canvas
-    const hslHue = hue;
-    const hslSat = Math.round(saturation[0] * 300);
-    const lightColor = hslToHex(hslHue, Math.min(hslSat, 100), 75);
-    const midColor = hslToHex(hslHue, Math.min(hslSat, 100), 55);
-    const darkColor = hslToHex(hslHue, Math.min(hslSat, 100), 30);
-
-    if (orbStyle === "bubble") {
-      // Canvas is left transparent (no opaque fill) so the exported PNG has
-      // a real transparent background — authentic to soap-bubble renders.
-
-      // Soft ground shadow
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + r * 0.92, r * 0.55, r * 0.1, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
-      ctx.fill();
-
-      // Faint tinted glass fill
-      const fillGrad = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
-      fillGrad.addColorStop(0, `${lightColor}22`);
-      fillGrad.addColorStop(0.7, `${midColor}11`);
-      fillGrad.addColorStop(1, "transparent");
+    const circle = () => {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = fillGrad;
+    };
+    const drawLogo = (scale: number, alpha: number) => {
+      if (!uploadedImage) return;
+      const box = r * 2 * scale * 1.15;
+      const img = softImage(uploadedImage, box * 2, box * 0.62, box);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(img, cx - box / 2, cy - box / 2, box, box);
+      ctx.restore();
+    };
+    const topHighlight = (alpha: number) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - r * 0.47, r * 0.66, r * 0.44, 0, 0, Math.PI * 2);
+      const g = ctx.createLinearGradient(0, cy - r * 0.91, 0, cy - r * 0.03);
+      g.addColorStop(0, white(alpha));
+      g.addColorStop(1, white(0.04));
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.restore();
+    };
+
+    if (orbStyle === "bubble") {
+      // Canvas stays transparent so the exported PNG has no background.
+      const fill = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      fill.addColorStop(0, oklch(95, c, h, 0.04));
+      fill.addColorStop(0.75, oklch(90, c, h, 0.1));
+      fill.addColorStop(1, oklch(85, c, h, 0.3));
+      circle();
+      ctx.fillStyle = fill;
       ctx.fill();
 
-      // User image, clipped small and faded so the glass reads as transparent
-      if (uploadedImage) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.globalAlpha = 0.85;
+      drawLogo(0.5, 0.85);
 
-        const imgAspect = uploadedImage.width / uploadedImage.height;
-        const fitR = r * 1.1;
-        let drawW: number, drawH: number;
-        if (imgAspect > 1) {
-          drawH = fitR;
-          drawW = fitR * imgAspect;
-        } else {
-          drawW = fitR;
-          drawH = fitR / imgAspect;
-        }
-        ctx.drawImage(uploadedImage, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
-        ctx.restore();
-      }
-
-      // Iridescent rainbow rim — thin-film soap-bubble effect
       const segments = 180;
-      const rimWidth = Math.max(2, r * 0.06);
+      const rimWidth = Math.max(2, r * 0.05);
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       for (let i = 0; i < segments; i++) {
         const a0 = (i / segments) * Math.PI * 2;
         const a1 = ((i + 1) / segments) * Math.PI * 2;
-        const rimHue = (i / segments) * 360;
         ctx.beginPath();
         ctx.arc(cx, cy, r - rimWidth / 2, a0, a1 + 0.02);
-        ctx.strokeStyle = `hsla(${rimHue}, 90%, 75%, 0.5)`;
+        ctx.strokeStyle = oklch(85, 0.12, (i / segments) * 360, 0.45);
         ctx.lineWidth = rimWidth;
         ctx.stroke();
       }
       ctx.restore();
 
-      // Big specular highlight
+      topHighlight(Math.min(gloss + 0.15, 1) * 0.8);
+
       ctx.save();
-      ctx.translate(cx * 0.72, cy * 0.55);
-      ctx.rotate((-20 * Math.PI) / 180);
+      ctx.translate(cx + r * 0.5, cy + r * 0.55);
+      ctx.rotate((-40 * Math.PI) / 180);
       ctx.beginPath();
-      ctx.ellipse(0, 0, r * 0.26, r * 0.19, 0, 0, Math.PI * 2);
-      const bubbleSpecGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.26);
-      bubbleSpecGrad.addColorStop(0, `rgba(255,255,255,${Math.min(gloss + 0.25, 1)})`);
-      bubbleSpecGrad.addColorStop(1, "transparent");
-      ctx.fillStyle = bubbleSpecGrad;
+      ctx.ellipse(0, 0, r * 0.16, r * 0.06, 0, 0, Math.PI * 2);
+      const spec = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.16);
+      spec.addColorStop(0, white(gloss * 0.7));
+      spec.addColorStop(1, white(0));
+      ctx.fillStyle = spec;
       ctx.fill();
       ctx.restore();
-
       return;
     }
 
-    // Shadow
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.4)";
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 8;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = midColor;
+    ctx.shadowColor = oklch(25, c, h, 0.35);
+    ctx.shadowBlur = r * 0.12;
+    ctx.shadowOffsetY = r * 0.05;
+    circle();
+    ctx.fillStyle = oklch(45, c, h);
     ctx.fill();
     ctx.restore();
 
-    // Sphere gradient
-    const grad = ctx.createRadialGradient(cx * 0.7, cy * 0.7, r * 0.05, cx, cy, r);
-    grad.addColorStop(0, lightColor);
-    grad.addColorStop(0.5, midColor);
-    grad.addColorStop(1, darkColor);
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    // Inner shadow at bottom
-    const innerShadow = ctx.createRadialGradient(cx, cy + r * 0.3, r * 0.3, cx, cy, r);
-    innerShadow.addColorStop(0, "rgba(0,0,0,0.3)");
-    innerShadow.addColorStop(1, "transparent");
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = innerShadow;
-    ctx.fill();
-
-    // User image
-    if (uploadedImage) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.65, 0, Math.PI * 2);
-      ctx.clip();
-
-      const imgAspect = uploadedImage.width / uploadedImage.height;
-      const fitR = r * 1.3;
-      let drawW: number, drawH: number;
-      if (imgAspect > 1) {
-        drawH = fitR;
-        drawW = fitR * imgAspect;
-      } else {
-        drawW = fitR;
-        drawH = fitR / imgAspect;
-      }
-      ctx.drawImage(uploadedImage, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
-      ctx.restore();
-    }
-
-    // Gloss overlay
-    const glossGrad = ctx.createRadialGradient(cx * 0.7, cy * 0.6, r * 0.02, cx * 0.7, cy * 0.6, r * 0.65);
-    glossGrad.addColorStop(0, `rgba(255,255,255,${gloss * 0.8})`);
-    glossGrad.addColorStop(1, "transparent");
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = glossGrad;
-    ctx.fill();
-
-    // Specular highlight
     ctx.save();
-    ctx.translate(cx * 0.72, cy * 0.55);
-    ctx.rotate((-20 * Math.PI) / 180);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 0.22, r * 0.16, 0, 0, Math.PI * 2);
-    const specGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.22);
-    specGrad.addColorStop(0, `rgba(255,255,255,${Math.min(gloss + 0.1, 1)})`);
-    specGrad.addColorStop(1, "transparent");
-    ctx.fillStyle = specGrad;
-    ctx.fill();
+    circle();
+    ctx.clip();
+
+    // Light enters at the top and collects at the bottom, so the core is
+    // brightest below center and darkest at the top edge.
+    const base = ctx.createRadialGradient(cx, cy + r * 0.45, 0, cx, cy + r * 0.1, r * 1.15);
+    base.addColorStop(0, oklch(78, c, h));
+    base.addColorStop(0.45, oklch(58, c, h));
+    base.addColorStop(1, oklch(30, c, h));
+    ctx.fillStyle = base;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    drawLogo(0.62, 1);
+
+    const edge = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r);
+    edge.addColorStop(0, oklch(25, c, h, 0));
+    edge.addColorStop(1, oklch(25, c, h, 0.55));
+    ctx.fillStyle = edge;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    const glow = ctx.createRadialGradient(cx, cy + r * 0.75, 0, cx, cy + r * 0.75, r * 0.7);
+    glow.addColorStop(0, oklch(92, c, h, 0.75));
+    glow.addColorStop(1, oklch(92, c, h, 0));
+    ctx.globalCompositeOperation = "screen";
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     ctx.restore();
+
+    topHighlight(0.25 + gloss * 0.7);
+
+    ctx.lineWidth = Math.max(1, r * 0.012);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.strokeStyle = oklch(25, c, h, 0.6);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - ctx.lineWidth * 1.5, 0, Math.PI * 2);
+    ctx.strokeStyle = white(0.35);
+    ctx.stroke();
   }, [orbSize, orbStyle, selectedHue, customHue, saturation, glossIntensity, uploadedImage]);
 
   useEffect(() => {

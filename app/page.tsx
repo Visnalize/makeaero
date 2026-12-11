@@ -77,19 +77,20 @@ const features = [
       <div
         className="relative rounded-full w-16 h-16 home-float"
         style={{
-          background: "radial-gradient(circle at 35% 35%, rgba(255,255,255,0.6), oklch(65% 0.15 245) 50%, oklch(35% 0.15 245) 100%)",
-          boxShadow: "inset 0 -4px 8px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.3)",
+          background:
+            "radial-gradient(circle at 50% 88%, oklch(92% 0.15 245 / 0.75), transparent 40%), radial-gradient(120% 120% at 50% 90%, oklch(78% 0.15 245), oklch(58% 0.15 245) 45%, oklch(30% 0.15 245))",
+          boxShadow:
+            "inset 0 0 0 1px oklch(25% 0.15 245 / 0.6), inset 0 0 6px oklch(25% 0.15 245 / 0.5), 0 2px 4px oklch(25% 0.15 245 / 0.35)",
         }}
       >
         <div
           className="absolute rounded-full"
           style={{
-            top: "8%",
-            left: "18%",
-            width: "45%",
-            height: "35%",
-            background: "radial-gradient(ellipse, rgba(255,255,255,0.7), transparent)",
-            transform: "rotate(-20deg)",
+            top: "3%",
+            left: "17%",
+            width: "66%",
+            height: "46%",
+            background: "linear-gradient(rgba(255,255,255,0.85), rgba(255,255,255,0.04))",
           }}
         />
       </div>
@@ -101,21 +102,25 @@ const features = [
     description:
       "Generate Windows 7 Aero-style glass window frames with customizable content and glass effects.",
     preview: (
-      <div className="relative rounded-md w-32 overflow-hidden" style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>
-        <div
-          className="flex items-center gap-1 px-1.5 h-5"
-          style={{
-            background: "linear-gradient(to bottom, rgba(80,130,200,0.7), rgba(30,60,120,0.8))",
-          }}
-        >
-          <span className="flex-1 text-[6px] text-white/90 truncate">Untitled</span>
-          <div className="flex gap-0.5">
-            <div className="bg-white/20 rounded-sm w-2.5 h-2" />
-            <div className="bg-white/20 rounded-sm w-2.5 h-2" />
-            <div className="bg-red-400/60 rounded-sm w-2.5 h-2" />
+      <div
+        className="relative px-[3px] pb-[3px] rounded-[4px] w-32 overflow-hidden"
+        style={{
+          background:
+            "linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.3) 34%, transparent 40%), linear-gradient(rgba(255,255,255,0.4), rgba(255,255,255,0.08) 12px), rgba(120,170,230,0.75)",
+          boxShadow: "0 0 0 1px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.55), 0 2px 8px rgba(0,0,0,0.3)",
+        }}
+      >
+        <div className="flex items-start gap-1 h-4">
+          <span className="flex-1 mt-[3px] text-[6px] text-black/80 truncate" style={{ textShadow: "0 0 3px #fff" }}>
+            Untitled - Notepad
+          </span>
+          <div className="flex border border-black/50 border-t-0 rounded-b-[2px] overflow-hidden">
+            <span className="border-black/40 border-r w-[7px] h-[6px]" style={{ background: "linear-gradient(rgba(255,255,255,0.6), rgba(255,255,255,0.3) 50%, rgba(0,0,0,0.15) 50%)" }} />
+            <span className="border-black/40 border-r w-[7px] h-[6px]" style={{ background: "linear-gradient(rgba(255,255,255,0.6), rgba(255,255,255,0.3) 50%, rgba(0,0,0,0.15) 50%)" }} />
+            <span className="w-[12px] h-[6px]" style={{ background: "linear-gradient(#e6a99f, #d78a7c 50%, #c74a33 50%)" }} />
           </div>
         </div>
-        <div className="bg-white h-10" />
+        <div className="bg-white border border-black/50 h-10" />
         <div className="home-sheen" />
       </div>
     ),
@@ -124,33 +129,31 @@ const features = [
     href: "/wallpaper",
     title: "Wallpaper Generator",
     description:
-      "Generate the iconic Frutiger Aero desktop wallpaper — glowing sky gradients, iridescent bubbles, and bokeh light.",
+      "Generate the iconic Frutiger Aero desktop wallpaper — sunlit clouds, light rays, underwater scenes and aurora nights.",
     preview: (
       <div
         className="relative rounded-md w-32 h-16 overflow-hidden"
         style={{
           background:
-            "linear-gradient(to bottom, hsl(205, 82%, 55%) 0%, hsl(205, 60%, 78%) 45%, hsl(205, 30%, 92%) 100%)",
+            "radial-gradient(circle at 80% 18%, #fff 0 4%, rgba(255,252,235,0.6) 12%, transparent 45%), radial-gradient(60% 30% at 25% 40%, rgba(255,255,255,0.9), transparent), radial-gradient(45% 22% at 60% 55%, rgba(255,255,255,0.7), transparent), radial-gradient(75% 45% at 25% 104%, hsl(105, 62%, 48%) 0 70%, transparent 71%), radial-gradient(80% 40% at 85% 108%, hsl(130, 32%, 60%) 0 70%, transparent 71%), linear-gradient(hsl(210, 78%, 42%), hsl(205, 68%, 66%) 50%, hsl(200, 50%, 85%))",
           boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
         }}
       >
         <div
-          className="absolute rounded-full w-6 h-6 home-bubble"
+          className="absolute rounded-full w-5 h-5 home-bubble"
           style={{
-            top: "20%",
-            left: "20%",
-            background: "conic-gradient(from 200deg, #ff9696, #ffdc8c, #aaffb4, #8cdcff, #be96ff, #ff96dc, #ff9696)",
-            opacity: 0.6,
-            mixBlendMode: "screen",
+            top: "22%",
+            left: "14%",
+            background: "radial-gradient(circle at 32% 28%, rgba(255,255,255,0.9) 0 12%, transparent 22%), radial-gradient(rgba(255,255,255,0.02) 70%, rgba(190,220,255,0.6) 96%, transparent)",
           }}
         />
         <div
           className="absolute rounded-full w-3 h-3 home-bubble [animation-delay:-1.5s]"
-          style={{ top: "55%", left: "60%", background: "rgba(255,255,255,0.5)" }}
+          style={{ top: "50%", left: "62%", background: "radial-gradient(rgba(255,255,255,0.02) 70%, rgba(255,220,240,0.7) 96%, transparent)" }}
         />
         <div
           className="absolute rounded-full w-2 h-2 home-bubble [animation-delay:-3s]"
-          style={{ top: "35%", left: "70%", background: "rgba(255,255,255,0.4)" }}
+          style={{ top: "30%", left: "48%", background: "radial-gradient(rgba(255,255,255,0.02) 65%, rgba(255,255,255,0.7) 96%, transparent)" }}
         />
       </div>
     ),
@@ -166,27 +169,30 @@ const features = [
           className="absolute inset-0 rounded-full"
           style={{
             background:
-              "radial-gradient(circle at 74% 20%, rgba(255,255,255,0.85), transparent 45%), linear-gradient(to bottom, hsl(205,82%,56%), hsl(205,55%,80%))",
-            boxShadow: "0 3px 10px rgba(0,0,0,0.3)",
+              "radial-gradient(circle at 76% 16%, rgba(255,252,240,0.9), transparent 40%), radial-gradient(70% 30% at 40% 95%, rgba(255,255,255,0.95), transparent), radial-gradient(circle, transparent 55%, hsl(205 60% 15% / 0.3)), linear-gradient(hsl(205,80%,48%), hsl(205,72%,68%) 55%, hsl(205,55%,86%))",
+            boxShadow: "0 0 0 1px hsl(205 40% 20% / 0.35), 0 3px 10px rgba(0,0,0,0.3)",
           }}
         />
         <div
           className="absolute inset-0 rounded-full home-spin"
           style={{
-            padding: "3px",
-            background:
-              "conic-gradient(from 150deg, #ff9db0, #ffd27f, #b6f7aa, #8fd4ff, #c3a3ff, #ff9edd, #ff9db0)",
-            WebkitMask: "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px))",
-            mask: "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px))",
+            background: "conic-gradient(from 150deg, #f6c6d0, #f8e2bb, #cdf2c6, #bfe3f8, #d9cbf5, #f5c9e6, #f6c6d0)",
+            WebkitMask: "radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px))",
+            mask: "radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px))",
           }}
         />
-        <span className="absolute inset-0 flex justify-center items-center font-bold text-white text-lg" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.3)" }}>
+        <span
+          className="absolute inset-0 flex justify-center items-center pt-px font-bold text-white text-base"
+          style={{ textShadow: "0 0 1px hsl(205 60% 20% / 0.5), 0 1px 3px hsl(205 60% 15% / 0.45)" }}
+        >
           AE
         </span>
-        <div
-          className="absolute rounded-full"
-          style={{ top: "10%", left: "18%", width: "55%", height: "32%", background: "radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.75), transparent 70%)" }}
-        />
+        <div className="absolute inset-0 rounded-full overflow-hidden">
+          <div
+            className="absolute rounded-[50%]"
+            style={{ top: "-38%", left: "-12%", width: "124%", height: "88%", background: "linear-gradient(rgba(255,255,255,0.55) 40%, rgba(255,255,255,0.06))" }}
+          />
+        </div>
       </div>
     ),
   },

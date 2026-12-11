@@ -53,7 +53,7 @@ export default function AboutPage() {
           <b>{SITE_NAME}</b> exists to make that aesthetic accessible again.
           Whether you&apos;re building a retro-themed project, experimenting
           with nostalgic UI, or just want to relive those glossy vibes, this
-          toolset lets you generate authentic Aero-style CSS without digging
+          toolset lets you generate authentic Aero-style CSS and images without digging
           through decade-old tutorials.
         </p>
       </section>
@@ -63,14 +63,12 @@ export default function AboutPage() {
           How it&apos;s built
         </h2>
         <p className="mb-4 text-slate-600 leading-relaxed">
-          The project was initially scaffolded with the help of{" "}
-          <span className="font-medium text-slate-700">vibecoding</span> - an
-          AI-assisted rapid prototyping approach that gets a working foundation
-          up quickly. As the project grows it will be increasingly shaped by
-          hand: refined interactions, thoughtful design decisions, and features
-          driven by real feedback rather than generated boilerplate. Think of it
-          as starting with a sketch and gradually turning it into something
-          deliberate.
+          The project is built with{" "}
+          <span className="font-medium text-slate-700">vibecoding</span> - AI
+          writes the code, while a human decides what to build, reviews the
+          result and judges how it looks. New tools and visual improvements are
+          made the same way, guided by real feedback and side-by-side
+          comparisons with the original Windows 7 and Frutiger Aero visuals.
         </p>
         <p className="text-slate-600 leading-relaxed">
           The source code is publicly available on{" "}

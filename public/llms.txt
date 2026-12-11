@@ -10,9 +10,9 @@ Make Aero is a collection of free, browser-based CSS generators inspired by the 
 
 - [Glossy Orb Generator](https://makeaero.com/orb): Create glossy sphere / orb effects either as pure CSS or as a downloadable PNG image with your own logo embedded inside. Customise size, color, and gloss intensity.
 
-- [Windows 7 Aero Glass Window Generator](https://makeaero.com/window-glass): Generate authentic Windows 7 Aero glass window frames with a translucent title bar, minimize/maximize/close controls, optional menu bar, and a flat content area. Outputs CSS and HTML.
+- [Windows 7 Aero Glass Window Generator](https://makeaero.com/window-glass): Generate authentic Windows 7 Aero glass window frames with blurred, tinted glass, Windows 7-style minimize/maximize/close buttons, an optional menu bar and status bar, and an active or inactive state. Pure CSS and HTML, no images.
 
-- [Aero Wallpaper Generator](https://makeaero.com/wallpaper): Generate the iconic Frutiger Aero wallpaper across multiple scenes — day sky, underwater with descending god-rays, and aurora night — with glowing gradients, iridescent bubbles, drifting clouds, bokeh/stars, light rays, vignette, and film grain. Download as a high-res PNG or copy an approximate CSS background.
+- [Aero Wallpaper Generator](https://makeaero.com/wallpaper): Generate the iconic Frutiger Aero wallpaper across multiple scenes — clear sky, meadow, sunset, underwater and aurora night — with sunlit clouds, soft light rays, rolling hills, underwater caustics, aurora curtains, iridescent bubbles, bokeh/stars, color grading and film grain. Download as a high-res PNG or copy a lightweight CSS background.
 
 - [Aero PFP Generator](https://makeaero.com/pfp): Create a glossy Frutiger Aero profile picture / avatar. Place your photo, initials, or an emoji on an Aero scene background (sky, meadow, underwater, sunset, aurora, or a solid glossy color), in a circle or rounded-square shape, finished with a glossy sheen and an optional iridescent bubble rim. Download a transparent PNG at 256, 512, or 1024 px.
 

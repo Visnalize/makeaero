@@ -82,44 +82,6 @@ function mulberry32(seed: number) {
   };
 }
 
-interface Bubble { x: number; y: number; r: number; hueShift: number; op: number; }
-interface Bokeh { x: number; y: number; r: number; op: number; tint: number; }
-interface Cloud { x: number; y: number; scale: number; op: number; }
-interface Ribbon { x: number; hue: number; phase: number; amp: number; width: number; }
-
-function buildLayout(seed: number, bubbleCount: number, bokehCount: number, cloudCount: number) {
-  const rand = mulberry32(seed);
-  const bubbles: Bubble[] = Array.from({ length: bubbleCount }, () => ({
-    x: rand(), y: rand() * 0.85 + 0.05, r: 0.025 + rand() * 0.055, hueShift: rand() * 360, op: 0.5 + rand() * 0.35,
-  }));
-  const bokeh: Bokeh[] = Array.from({ length: bokehCount }, () => ({
-    x: rand(), y: rand(), r: 0.008 + rand() * 0.03, op: 0.06 + rand() * 0.2, tint: rand(),
-  }));
-  const clouds: Cloud[] = Array.from({ length: cloudCount }, () => ({
-    x: rand(), y: 0.1 + rand() * 0.4, scale: 0.6 + rand() * 0.9, op: 0.5 + rand() * 0.4,
-  }));
-  const ribbons: Ribbon[] = Array.from({ length: 3 }, (_, i) => ({
-    x: 0.2 + i * 0.3 + (rand() - 0.5) * 0.1, hue: 120 + rand() * 60 + i * 40, phase: rand() * Math.PI * 2, amp: 0.04 + rand() * 0.05, width: 0.06 + rand() * 0.05,
-  }));
-  return { bubbles, bokeh, clouds, ribbons };
-}
-
-interface DrawOpts {
-  env: Env;
-  hue: number;
-  sun: SunPos;
-  showRays: boolean;
-  showClouds: boolean;
-  showHorizon: boolean;
-  showAurora: boolean;
-  vignette: boolean;
-  grain: boolean;
-  bubbles: Bubble[];
-  bokeh: Bokeh[];
-  clouds: Cloud[];
-  ribbons: Ribbon[];
-}
-
 function drawGrain(ctx: CanvasRenderingContext2D, w: number, h: number, opacity: number) {
   const tile = document.createElement("canvas");
   tile.width = tile.height = 128;
@@ -142,6 +104,278 @@ function drawGrain(ctx: CanvasRenderingContext2D, w: number, h: number, opacity:
   ctx.restore();
 }
 
+interface Bubble { x: number; y: number; r: number; hueShift: number; op: number; }
+interface Bokeh { x: number; y: number; r: number; op: number; tint: number; }
+
+function buildLayout(seed: number, bubbleCount: number, bokehCount: number) {
+  const rand = mulberry32(seed);
+  const bubbles: Bubble[] = Array.from({ length: bubbleCount }, () => ({
+    x: rand(), y: rand() * 0.85 + 0.05, r: 0.02 + rand() * 0.06, hueShift: rand() * 360, op: 0.5 + rand() * 0.35,
+  }));
+  const bokeh: Bokeh[] = Array.from({ length: bokehCount }, () => ({
+    x: rand(), y: rand(), r: 0.008 + rand() * 0.03, op: 0.06 + rand() * 0.2, tint: rand(),
+  }));
+  return { bubbles, bokeh };
+}
+
+interface DrawOpts {
+  env: Env;
+  hue: number;
+  sun: SunPos;
+  seed: number;
+  cloudCover: number; // 0..1
+  showRays: boolean;
+  showClouds: boolean;
+  showHorizon: boolean;
+  showAurora: boolean;
+  vignette: boolean;
+  grain: boolean;
+  bubbles: Bubble[];
+  bokeh: Bokeh[];
+}
+
+type Noise = (x: number, y: number) => number;
+type RGB = [number, number, number];
+
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const smooth = (a: number, b: number, x: number) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+function makeNoise(seed: number): Noise {
+  const rand = mulberry32(seed);
+  const p = Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 255; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [p[i], p[j]] = [p[j], p[i]];
+  }
+  const perm = new Uint8Array(512).map((_, i) => p[i & 255]);
+  const val = new Float32Array(256).map(() => rand());
+  return (x, y) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const xf = x - xi;
+    const yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf);
+    const v = yf * yf * (3 - 2 * yf);
+    const X = xi & 255;
+    const Y = yi & 255;
+    const a = val[perm[perm[X] + Y]];
+    const b = val[perm[perm[X + 1] + Y]];
+    const c = val[perm[perm[X] + Y + 1]];
+    const d = val[perm[perm[X + 1] + Y + 1]];
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+}
+
+function fbm(n: Noise, x: number, y: number, octaves: number) {
+  let sum = 0, amp = 0.5, freq = 1, norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    sum += amp * n(x * freq, y * freq);
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2.03;
+  }
+  return sum / norm;
+}
+
+function hslToRgb(h: number, s: number, l: number): RGB {
+  h = ((h % 360) + 360) % 360;
+  const a = s * Math.min(l, 1 - l);
+  const f = (k: number) => {
+    const t = (k + h / 30) % 12;
+    return 255 * (l - a * Math.max(-1, Math.min(t - 3, 9 - t, 1)));
+  };
+  return [f(0), f(8), f(4)];
+}
+
+// Evaluated on a coarse grid and upscaled: softer edges, and per-pixel noise stays fast.
+function field(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  step: number,
+  composite: GlobalCompositeOperation,
+  fn: (x: number, y: number, out: number[]) => void
+) {
+  const lw = Math.ceil(w / step);
+  const lh = Math.ceil(h / step);
+  const img = new ImageData(lw, lh);
+  const out = [0, 0, 0, 0];
+  for (let j = 0; j < lh; j++) {
+    for (let i = 0; i < lw; i++) {
+      out[3] = 0;
+      fn((i + 0.5) * step, (j + 0.5) * step, out);
+      const k = (j * lw + i) * 4;
+      img.data[k] = out[0];
+      img.data[k + 1] = out[1];
+      img.data[k + 2] = out[2];
+      img.data[k + 3] = clamp01(out[3]) * 255;
+    }
+  }
+  const tmp = document.createElement("canvas");
+  tmp.width = lw;
+  tmp.height = lh;
+  tmp.getContext("2d")!.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = composite;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(tmp, 0, 0, lw * step, lh * step);
+  ctx.restore();
+}
+
+function radial(
+  ctx: CanvasRenderingContext2D, x: number, y: number, r: number,
+  rgb: RGB, a: number, composite: GlobalCompositeOperation = "screen"
+) {
+  const c = rgb.map(Math.round).join(",");
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${c},${a})`);
+  g.addColorStop(0.25, `rgba(${c},${a * 0.45})`);
+  g.addColorStop(0.6, `rgba(${c},${a * 0.12})`);
+  g.addColorStop(1, `rgba(${c},0)`);
+  ctx.save();
+  ctx.globalCompositeOperation = composite;
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+}
+
+// Light shafts whose width and strength vary with angular noise, so no two
+// rays look alike and none has a hard edge.
+function drawRays(
+  ctx: CanvasRenderingContext2D, w: number, h: number, n: Noise,
+  ox: number, oy: number, len: number, freq: number, rgb: RGB, strength: number, depthFade: boolean
+) {
+  field(ctx, w, h, 4, "screen", (x, y, out) => {
+    const dx = x - ox;
+    const dy = y - oy;
+    const d = Math.hypot(dx, dy);
+    const ang = Math.atan2(dy, dx);
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const r = fbm(n, ca * freq + 40, sa * freq + 40, 3);
+    const fine = n(ca * freq * 4 + 90, sa * freq * 4 + 90);
+    const ray = Math.pow(smooth(0.42, 0.78, r), 2) * (0.6 + 0.4 * fine);
+    let fall = Math.exp(-d / len) * smooth(0, len * 0.1, d);
+    if (depthFade) fall *= Math.pow(clamp01(1 - y / h), 1.5);
+    out[0] = rgb[0]; out[1] = rgb[1]; out[2] = rgb[2];
+    out[3] = ray * fall * strength;
+  });
+}
+
+interface CloudLayer {
+  scale: number;
+  stretch: number;
+  band: number;
+  bandWidth: number;
+  alpha: number;
+  step: number;
+  light: RGB;
+  shade: RGB;
+  haze: RGB;
+  hazeAmt: number;
+}
+
+// Domain-warped fbm clouds, lit from the sun side: density that drops toward
+// the sun marks the lit edge.
+function drawClouds(
+  ctx: CanvasRenderingContext2D, w: number, h: number, n: Noise, md: number,
+  cover: number, sunX: number, sunY: number, L: CloudLayer
+) {
+  field(ctx, w, h, L.step, "source-over", (x, y, out) => {
+    const bd = (y / h - L.band) / L.bandWidth;
+    const band = Math.exp(-bd * bd);
+    if (band < 0.02) return;
+    const X = (x / md) * L.scale;
+    const Y = (y / md) * L.scale * L.stretch;
+    const q = fbm(n, X * 0.6 + 3.1, Y * 0.6 + 7.7, 3);
+    const wx = X + q * 1.1;
+    const wy = Y + q * 0.6;
+    const f = fbm(n, wx, wy, 5);
+    const th = 0.68 - cover * 0.2 - band * 0.06;
+    const dens = smooth(th, th + 0.14, f) * smooth(0.02, 0.35, band);
+    if (dens <= 0) return;
+    const sdx = sunX - x, sdy = sunY - y;
+    const sd = Math.hypot(sdx, sdy) || 1;
+    const f2 = fbm(n, wx + (sdx / sd) * 0.08, wy + (sdy / sd) * 0.08 * L.stretch, 4);
+    const lit = clamp01(0.55 + (f - f2) * 7);
+    const near = Math.exp(-sd / (md * 0.4));
+    for (let k = 0; k < 3; k++) {
+      let c = L.shade[k] + (L.light[k] - L.shade[k]) * lit;
+      c += (255 - c) * near * (1 - dens) * 0.8;
+      out[k] = c + (L.haze[k] - c) * L.hazeAmt;
+    }
+    out[3] = dens * L.alpha;
+  });
+}
+
+function hillPath(
+  ctx: CanvasRenderingContext2D, w: number, h: number, n: Noise,
+  base: number, amp: number, freq: number, tilt: number, seedY: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120;
+    const y = h * (base + (fbm(n, t * freq, seedY, 4) - 0.5) * amp + Math.sin(t * Math.PI) * tilt);
+    ctx.lineTo(t * w, y);
+  }
+  ctx.lineTo(w, h);
+  ctx.closePath();
+}
+
+function drawBubble(ctx: CanvasRenderingContext2D, b: Bubble, w: number, h: number, md: number, far: boolean) {
+  const bx = b.x * w;
+  const by = b.y * h;
+  const br = b.r * md;
+  const op = far ? b.op * 0.6 : b.op;
+  ctx.save();
+  if (far) ctx.filter = `blur(${Math.max(1, md * 0.0025)}px)`;
+
+  const fill = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+  fill.addColorStop(0, "rgba(255,255,255,0.02)");
+  fill.addColorStop(0.8, `rgba(255,255,255,${0.07 * op})`);
+  fill.addColorStop(1, `rgba(255,255,255,${0.4 * op})`);
+  ctx.beginPath();
+  ctx.arc(bx, by, br, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+
+  ctx.globalCompositeOperation = "screen";
+  const conic = ctx.createConicGradient((b.hueShift * Math.PI) / 180, bx, by);
+  [0, 60, 130, 200, 270, 330, 360].forEach((deg) =>
+    conic.addColorStop(deg / 360, `hsla(${deg}, 85%, 75%, ${op * 0.7})`)
+  );
+  ctx.beginPath();
+  ctx.arc(bx, by, br * 0.96, 0, Math.PI * 2);
+  ctx.strokeStyle = conic;
+  ctx.lineWidth = Math.max(1, br * 0.07);
+  ctx.stroke();
+
+  ctx.globalCompositeOperation = "source-over";
+  ctx.translate(bx - br * 0.36, by - br * 0.42);
+  ctx.rotate(-0.6);
+  const spec = ctx.createRadialGradient(0, 0, 0, 0, 0, br * 0.3);
+  spec.addColorStop(0, `rgba(255,255,255,${Math.min(op + 0.3, 0.95)})`);
+  spec.addColorStop(0.6, `rgba(255,255,255,${Math.min(op + 0.3, 0.95) * 0.7})`);
+  spec.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.scale(1, 0.55);
+  ctx.beginPath();
+  ctx.arc(0, 0, br * 0.3, 0, Math.PI * 2);
+  ctx.fillStyle = spec;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(bx + br * 0.45, by + br * 0.5, br * 0.07, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(255,255,255,${op * 0.6})`;
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawWallpaper(canvas: HTMLCanvasElement, w: number, h: number, o: DrawOpts) {
   canvas.width = w;
   canvas.height = h;
@@ -149,250 +383,214 @@ function drawWallpaper(canvas: HTMLCanvasElement, w: number, h: number, o: DrawO
   if (!ctx) return;
 
   const { env, hue, sun, showRays, showClouds, showHorizon, showAurora, vignette, grain } = o;
-  const minDim = Math.min(w, h);
-  const maxDim = Math.max(w, h);
-  const warm = hue < 45 || hue > 330; // sunset-ish palette
-
-  // --- Base environment gradient ---
-  const sky = ctx.createLinearGradient(0, 0, 0, h);
-  if (env === "underwater") {
-    sky.addColorStop(0, `hsl(${hue}, 78%, 58%)`);
-    sky.addColorStop(0.5, `hsl(${hue}, 72%, 32%)`);
-    sky.addColorStop(1, `hsl(${hue + 8}, 78%, 12%)`);
-  } else if (env === "night") {
-    sky.addColorStop(0, `hsl(${hue + 5}, 60%, 7%)`);
-    sky.addColorStop(0.55, `hsl(${hue}, 52%, 14%)`);
-    sky.addColorStop(1, `hsl(${hue - 8}, 46%, 24%)`);
-  } else {
-    sky.addColorStop(0, `hsl(${hue}, 82%, 52%)`);
-    sky.addColorStop(0.4, `hsl(${hue}, 65%, 72%)`);
-    sky.addColorStop(0.75, `hsl(${hue}, 35%, 90%)`);
-    sky.addColorStop(1, `hsl(${hue}, 20%, 97%)`);
-  }
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
-
-  const glowX = w * sunX[sun];
-  const glowY = h * 0.16;
-
-  // --- Aurora ribbons (night) ---
-  if (showAurora && env === "night") {
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    ctx.filter = `blur(${Math.round(maxDim * 0.012)}px)`;
-    for (const rb of o.ribbons) {
-      const cx = rb.x * w;
-      const ribW = rb.width * w;
-      const grad = ctx.createLinearGradient(0, 0, 0, h * 0.7);
-      grad.addColorStop(0, `hsla(${rb.hue}, 90%, 65%, 0)`);
-      grad.addColorStop(0.4, `hsla(${rb.hue}, 90%, 62%, 0.55)`);
-      grad.addColorStop(0.7, `hsla(${rb.hue + 40}, 90%, 65%, 0.35)`);
-      grad.addColorStop(1, `hsla(${rb.hue + 60}, 90%, 68%, 0)`);
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      const steps = 40;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const y = t * h * 0.72;
-        const off = Math.sin(rb.phase + t * 6) * rb.amp * w;
-        const x = cx + off - ribW / 2;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      for (let i = steps; i >= 0; i--) {
-        const t = i / steps;
-        const y = t * h * 0.72;
-        const off = Math.sin(rb.phase + t * 6) * rb.amp * w;
-        const x = cx + off + ribW / 2;
-        ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  // --- Horizon / grass band (day) ---
-  if (showHorizon && env === "day") {
-    const grassTop = h * 0.76;
-    const grass = ctx.createLinearGradient(0, grassTop, 0, h);
-    grass.addColorStop(0, "hsla(128, 55%, 55%, 0)");
-    grass.addColorStop(0.2, "hsla(128, 55%, 42%, 0.9)");
-    grass.addColorStop(1, "hsla(122, 62%, 26%, 0.97)");
-    ctx.fillStyle = grass;
-    ctx.fillRect(0, grassTop, w, h - grassTop);
-    const haze = ctx.createLinearGradient(0, grassTop - h * 0.08, 0, grassTop + h * 0.04);
-    haze.addColorStop(0, "rgba(255,255,255,0)");
-    haze.addColorStop(1, "rgba(255,255,255,0.55)");
-    ctx.fillStyle = haze;
-    ctx.fillRect(0, grassTop - h * 0.08, w, h * 0.12);
-  }
-
-  // --- Light source ---
-  if (env !== "night") {
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    const bloom = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, maxDim * 0.45);
-    const bloomColor = warm ? "255,238,205" : "255,255,255";
-    bloom.addColorStop(0, `rgba(${bloomColor},0.9)`);
-    bloom.addColorStop(0.3, `rgba(${bloomColor},0.35)`);
-    bloom.addColorStop(1, `rgba(${bloomColor},0)`);
-    ctx.fillStyle = bloom;
+  const md = Math.min(w, h);
+  const MD = Math.max(w, h);
+  const warm = hue < 45 || hue > 330;
+  const n = makeNoise(o.seed);
+  const linear = (stops: [number, string][]) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    stops.forEach(([t, c]) => g.addColorStop(t, c));
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    ctx.restore();
-  }
+  };
 
-  // --- Rays ---
-  if (showRays) {
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    if (env === "underwater") {
-      // Vertical god-rays descending from the surface
-      const shafts = 7;
-      for (let i = 0; i < shafts; i++) {
-        const x = (i / shafts) * w + (i % 2) * w * 0.03;
-        const sw = w * (0.02 + (i % 3) * 0.015);
-        const g = ctx.createLinearGradient(x, 0, x + w * 0.12, h);
-        g.addColorStop(0, "rgba(255,255,255,0.28)");
-        g.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x + sw, 0);
-        ctx.lineTo(x + sw + w * 0.14, h);
-        ctx.lineTo(x + w * 0.14, h);
-        ctx.closePath();
-        ctx.fill();
-      }
+  const sx = w * sunX[sun];
+  const sy = env === "underwater" ? -h * 0.05 : warm ? h * 0.6 : h * 0.15;
+  const sunRgb: RGB = warm ? [255, 214, 160] : [255, 252, 238];
+
+  if (env === "day") {
+    if (warm) {
+      linear([
+        [0, `hsl(${hue + 225}, 40%, 36%)`],
+        [0.35, `hsl(${hue + 335}, 55%, 62%)`],
+        [0.62, `hsl(${hue + 12}, 92%, 70%)`],
+        [1, `hsl(${hue + 30}, 95%, 82%)`],
+      ]);
     } else {
-      ctx.translate(glowX, glowY);
-      const rayCount = 6;
-      const length = maxDim * 1.3;
-      const rayColor = warm ? "255,236,200" : "255,255,255";
-      for (let i = 0; i < rayCount; i++) {
-        const angle = (i / rayCount) * Math.PI * 2 + 0.3;
-        const spread = 0.07 + (i % 2) * 0.03;
-        ctx.save();
-        ctx.rotate(angle);
-        const rg = ctx.createLinearGradient(0, 0, length, 0);
-        rg.addColorStop(0, `rgba(${rayColor},0.3)`);
-        rg.addColorStop(1, `rgba(${rayColor},0)`);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(length, -length * Math.tan(spread));
-        ctx.lineTo(length, length * Math.tan(spread));
-        ctx.closePath();
-        ctx.fillStyle = rg;
-        ctx.fill();
-        ctx.restore();
-      }
+      linear([
+        [0, `hsl(${hue + 5}, 78%, 42%)`],
+        [0.45, `hsl(${hue}, 68%, 66%)`],
+        [0.8, `hsl(${hue - 5}, 50%, 85%)`],
+        [1, `hsl(${hue - 10}, 40%, 93%)`],
+      ]);
     }
-    ctx.restore();
-  }
+    radial(ctx, sx, sy, MD * 0.75, sunRgb, 0.45);
+    radial(ctx, sx, sy, md * 0.35, sunRgb, 0.6);
+    radial(ctx, sx, sy, md * 0.06, [255, 255, 255], 1);
 
-  // --- Clouds (day) ---
-  if (showClouds && env === "day") {
-    ctx.save();
-    ctx.filter = `blur(${Math.round(minDim * 0.012)}px)`;
-    for (const c of o.clouds) {
-      const cx = c.x * w;
-      const cy = c.y * h;
-      const base = minDim * 0.09 * c.scale;
-      const tint = warm ? `rgba(255,235,215,${c.op})` : `rgba(255,255,255,${c.op})`;
-      ctx.fillStyle = tint;
-      const puffs = [
-        [0, 0, base], [base * 0.9, base * 0.15, base * 0.75], [-base * 0.9, base * 0.2, base * 0.7],
-        [base * 0.4, -base * 0.35, base * 0.65], [-base * 0.4, -base * 0.25, base * 0.6],
-        [base * 1.7, base * 0.3, base * 0.5], [-base * 1.6, base * 0.3, base * 0.5],
-      ];
-      for (const [dx, dy, r] of puffs) {
-        ctx.beginPath();
-        ctx.ellipse(cx + dx, cy + dy, r, r * 0.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Flat, slightly shaded base
-      ctx.fillStyle = warm ? `rgba(240,210,200,${c.op * 0.5})` : `rgba(210,228,242,${c.op * 0.5})`;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + base * 0.5, base * 2.1, base * 0.4, 0, 0, Math.PI * 2);
+    if (showClouds && o.cloudCover > 0) {
+      const light: RGB = warm ? hslToRgb(hue + 25, 1, 0.88) : [255, 255, 255];
+      const shade: RGB = warm ? hslToRgb(hue + 310, 0.3, 0.58) : hslToRgb(hue, 0.3, 0.8);
+      const hazeC: RGB = warm ? hslToRgb(hue + 15, 0.9, 0.78) : hslToRgb(hue - 5, 0.5, 0.86);
+      drawClouds(ctx, w, h, n, md, o.cloudCover, sx, sy, {
+        scale: 3, stretch: 4, band: warm ? 0.5 : 0.62, bandWidth: 0.08, alpha: 0.6, step: 3,
+        light, shade, haze: hazeC, hazeAmt: 0.5,
+      });
+      drawClouds(ctx, w, h, n, md, o.cloudCover, sx, sy, {
+        scale: 1.3, stretch: 2.4, band: warm ? 0.32 : 0.3, bandWidth: 0.2, alpha: 0.95, step: 2,
+        light, shade, haze: hazeC, hazeAmt: 0.05,
+      });
+    }
+
+    if (showRays) drawRays(ctx, w, h, n, sx, sy, MD * 0.55, 5, sunRgb, 0.4, false);
+    radial(ctx, sx, sy, md * 0.2, sunRgb, 0.35);
+
+    if (showHorizon) {
+      const far = ctx.createLinearGradient(0, h * 0.66, 0, h);
+      far.addColorStop(0, `hsl(${warm ? hue + 20 : 150}, 28%, ${warm ? 60 : 74}%)`);
+      far.addColorStop(0.2, `hsl(${warm ? hue + 10 : 125}, 32%, ${warm ? 48 : 58}%)`);
+      hillPath(ctx, w, h, n, 0.72, 0.25, 3, -0.03, 5.5);
+      ctx.save();
+      ctx.filter = `blur(${Math.max(1, md * 0.002)}px)`;
+      ctx.fillStyle = far;
       ctx.fill();
+      ctx.restore();
+
+      const near = ctx.createLinearGradient(0, h * 0.74, 0, h);
+      near.addColorStop(0, warm ? `hsl(${hue + 50}, 55%, 42%)` : "hsl(95, 68%, 50%)");
+      near.addColorStop(0.35, warm ? `hsl(${hue + 80}, 50%, 28%)` : "hsl(110, 65%, 36%)");
+      near.addColorStop(1, warm ? `hsl(${hue + 100}, 50%, 14%)` : "hsl(128, 70%, 18%)");
+      hillPath(ctx, w, h, n, 0.82, 0.2, 1.6, -0.06, 9.1);
+      ctx.fillStyle = near;
+      ctx.fill();
+
+      ctx.save();
+      ctx.clip();
+      field(ctx, w, h, 2, "soft-light", (x, y, out) => {
+        const v = fbm(n, (x / md) * 40, (y / md) * 16, 3);
+        out[0] = out[1] = out[2] = v * 255;
+        out[3] = 0.3 * smooth(h * 0.75, h, y);
+      });
+      radial(ctx, sx, h * 0.76, MD * 0.45, warm ? [255, 200, 120] : [235, 255, 170], 0.35);
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = warm ? "rgba(255,210,150,0.35)" : "rgba(240,255,200,0.4)";
+      ctx.lineWidth = Math.max(1, md * 0.004);
+      ctx.filter = `blur(${Math.max(1, md * 0.003)}px)`;
+      hillPath(ctx, w, h, n, 0.82, 0.2, 1.6, -0.06, 9.1);
+      ctx.stroke();
+      ctx.restore();
     }
-    ctx.restore();
+  } else if (env === "underwater") {
+    linear([
+      [0, `hsl(${hue}, 75%, 62%)`],
+      [0.35, `hsl(${hue + 3}, 78%, 38%)`],
+      [1, `hsl(${hue + 12}, 85%, 9%)`],
+    ]);
+    radial(ctx, sx, sy, MD * 0.6, hslToRgb(hue, 0.9, 0.9), 0.75);
+
+    // Caustics: iso-lines of warped noise read as the rippling surface.
+    field(ctx, w, h, 2, "screen", (x, y, out) => {
+      const fade = 1 - y / (h * 0.42);
+      if (fade <= 0) return;
+      const X = (x / md) * 3.5;
+      const Y = Math.pow(y / md, 0.8) * 8;
+      const wv = fbm(n, X * 0.5 + 13, Y * 0.5 + 2, 2);
+      const v = fbm(n, X + wv * 2, Y + wv * 2, 3);
+      const line = Math.pow(1 - Math.abs(v - 0.5) * 2.2, 12);
+      out[0] = 225; out[1] = 250; out[2] = 255;
+      out[3] = line * fade * fade * 0.55;
+    });
+    if (showRays) drawRays(ctx, w, h, n, sx, -h * 0.45, h * 1.1, 14, [230, 250, 255], 0.55, true);
+  } else {
+    linear([
+      [0, `hsl(${hue + 10}, 60%, 6%)`],
+      [0.6, `hsl(${hue}, 50%, 13%)`],
+      [1, `hsl(${hue - 10}, 45%, 22%)`],
+    ]);
   }
 
-  // --- Bokeh / stars ---
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   for (const b of o.bokeh) {
     const bx = b.x * w;
     const by = b.y * h;
-    const br = b.r * minDim * (env === "night" ? 0.5 : 1);
-    const grad = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-    const color = b.tint > 0.6 ? `hsla(${hue}, 70%, 80%, ${b.op})` : `rgba(255,255,255,${b.op})`;
-    grad.addColorStop(0, color);
-    grad.addColorStop(1, "rgba(255,255,255,0)");
+    if (env === "night") {
+      if (b.y > 0.8) continue;
+      const r = Math.max(0.6, (md / 1080) * (0.6 + b.r * 50));
+      const g = ctx.createRadialGradient(bx, by, 0, bx, by, r * 3);
+      g.addColorStop(0, `rgba(255,255,255,${0.4 + b.op * 2.5})`);
+      g.addColorStop(0.3, `rgba(220,235,255,${0.2 + b.op})`);
+      g.addColorStop(1, "rgba(200,220,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(bx - r * 3, by - r * 3, r * 6, r * 6);
+      continue;
+    }
+    const br = b.r * md;
+    const nearSun = Math.exp(-Math.hypot(bx - sx, by - sy) / (md * 0.6));
+    const a = env === "day" ? b.op * (0.2 + 0.8 * nearSun) : b.op * (0.3 + 0.7 * (1 - b.y));
+    const c = b.tint > 0.6 ? hslToRgb(hue, 0.7, 0.82).map(Math.round).join(",") : "255,255,255";
+    const g = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+    g.addColorStop(0, `rgba(${c},${a * 0.5})`);
+    g.addColorStop(0.85, `rgba(${c},${a * 0.75})`);
+    g.addColorStop(0.95, `rgba(${c},${a})`);
+    g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(bx, by, br, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
     ctx.fill();
   }
   ctx.restore();
 
-  // --- Bubbles (crisp, iridescent) ---
-  for (const bub of o.bubbles) {
-    const bx = bub.x * w;
-    const by = bub.y * h;
-    const br = bub.r * minDim;
-
-    const fill = ctx.createRadialGradient(bx, by, br * 0.1, bx, by, br);
-    fill.addColorStop(0, "rgba(255,255,255,0.32)");
-    fill.addColorStop(0.7, "rgba(255,255,255,0.08)");
-    fill.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.beginPath();
-    ctx.arc(bx, by, br, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    const segments = 48;
-    const rimWidth = Math.max(1, br * 0.14);
-    for (let i = 0; i < segments; i++) {
-      const a0 = (i / segments) * Math.PI * 2;
-      const a1 = ((i + 1) / segments) * Math.PI * 2;
-      const rimHue = ((i / segments) * 360 + bub.hueShift) % 360;
-      ctx.beginPath();
-      ctx.arc(bx, by, br - rimWidth / 2, a0, a1 + 0.02);
-      ctx.strokeStyle = `hsla(${rimHue}, 90%, 75%, ${bub.op * 0.6})`;
-      ctx.lineWidth = rimWidth;
-      ctx.stroke();
+  if (env === "night") {
+    if (showAurora) {
+      field(ctx, w, h, 3, "screen", (x, y, out) => {
+        const X = x / md;
+        const Y = y / md;
+        const base = h * (0.55 + (fbm(n, X * 0.7 + 11, 3.3, 3) - 0.5) * 0.6);
+        const t = (base - y) / (h * 0.5);
+        if (t < -0.1) return;
+        const envl = smooth(0.4, 0.6, fbm(n, X * 0.9 + 21, 7.1, 3));
+        if (envl <= 0) return;
+        const warp = fbm(n, X * 1.2, Y * 0.6 + 5, 3);
+        const s = smooth(0.38, 0.72, fbm(n, X * 10 + warp * 5, Y * 0.7 + 2, 4));
+        const I = t >= 0
+          ? (s * 1.4 + 0.15) * Math.exp(-t * 2.4) * (1 - Math.exp(-t * 14)) * envl
+          : Math.exp(t * 40) * 0.12 * envl;
+        const c = hslToRgb(140 + clamp01(t * 1.5) * 150, 0.9, 0.5 + s * 0.15);
+        out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
+        out[3] = I;
+      });
     }
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(bx - br * 0.28, by - br * 0.32);
-    ctx.rotate(-0.4);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, br * 0.28, br * 0.2, 0, 0, Math.PI * 2);
-    const spec = ctx.createRadialGradient(0, 0, 0, 0, 0, br * 0.28);
-    spec.addColorStop(0, `rgba(255,255,255,${Math.min(bub.op + 0.3, 1)})`);
-    spec.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = spec;
+    hillPath(ctx, w, h, n, 0.84, 0.4, 2.5, -0.04, 3.7);
+    ctx.fillStyle = `hsl(${hue}, 35%, 9%)`;
     ctx.fill();
-    ctx.restore();
+    hillPath(ctx, w, h, n, 0.93, 0.3, 1.4, -0.05, 8.2);
+    ctx.fillStyle = `hsl(${hue}, 40%, 4%)`;
+    ctx.fill();
   }
 
-  // --- Vignette ---
+  // Bubbles: small ones sit further back, so they are softer and dimmer.
+  const sorted = [...o.bubbles].sort((a, b) => a.r - b.r);
+  for (const b of sorted) drawBubble(ctx, b, w, h, md, b.r < 0.04);
+
+  const grade = ctx.createLinearGradient(0, 0, 0, h);
+  if (env === "day") {
+    grade.addColorStop(0, `hsla(${hue + 10}, 70%, 35%, 0.3)`);
+    grade.addColorStop(1, warm ? "rgba(255,170,90,0.35)" : "rgba(255,230,190,0.25)");
+  } else if (env === "underwater") {
+    grade.addColorStop(0, "rgba(150,255,240,0.2)");
+    grade.addColorStop(1, `hsla(${hue + 20}, 80%, 20%, 0.35)`);
+  } else {
+    grade.addColorStop(0, `hsla(${hue + 20}, 60%, 20%, 0.3)`);
+    grade.addColorStop(1, "rgba(80,200,170,0.12)");
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = "soft-light";
+  ctx.fillStyle = grade;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+
   if (vignette) {
-    const strength = env === "day" ? 0.12 : 0.32;
-    const vig = ctx.createRadialGradient(w / 2, h / 2, minDim * 0.35, w / 2, h / 2, maxDim * 0.75);
+    const strength = env === "day" ? 0.14 : 0.35;
+    const vig = ctx.createRadialGradient(w / 2, h / 2, md * 0.35, w / 2, h / 2, MD * 0.75);
     vig.addColorStop(0, "rgba(0,0,0,0)");
     vig.addColorStop(1, `rgba(0,0,0,${strength})`);
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
   }
 
-  // --- Film grain ---
-  if (grain) drawGrain(ctx, w, h, 0.06);
+  if (grain) drawGrain(ctx, w, h, 0.05);
 }
 
 export default function WallpaperClient() {
@@ -411,7 +609,7 @@ export default function WallpaperClient() {
   const [showHorizon, setShowHorizon] = useState(false);
   const [showAurora, setShowAurora] = useState(false);
   const [vignette, setVignette] = useState(true);
-  const [grain, setGrain] = useState(false);
+  const [grain, setGrain] = useState(true);
   const [seed, setSeed] = useState(42);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -437,19 +635,20 @@ export default function WallpaperClient() {
   };
 
   const layout = useMemo(
-    () => buildLayout(seed, bubbleCount[0], bokehCount[0], cloudCount[0]),
-    [seed, bubbleCount, bokehCount, cloudCount]
+    () => buildLayout(seed, bubbleCount[0], bokehCount[0]),
+    [seed, bubbleCount, bokehCount]
   );
 
   const render = useCallback(
     (canvas: HTMLCanvasElement | null, w: number, h: number) => {
       if (!canvas) return;
       drawWallpaper(canvas, w, h, {
-        env, hue, sun, showRays, showClouds, showHorizon, showAurora, vignette, grain,
-        bubbles: layout.bubbles, bokeh: layout.bokeh, clouds: layout.clouds, ribbons: layout.ribbons,
+        env, hue, sun, seed, cloudCover: cloudCount[0] / 8,
+        showRays, showClouds, showHorizon, showAurora, vignette, grain,
+        bubbles: layout.bubbles, bokeh: layout.bokeh,
       });
     },
-    [env, hue, sun, showRays, showClouds, showHorizon, showAurora, vignette, grain, layout]
+    [env, hue, sun, seed, cloudCount, showRays, showClouds, showHorizon, showAurora, vignette, grain, layout]
   );
 
   // Preview renders at a capped internal resolution so dragging stays snappy;
@@ -479,41 +678,51 @@ export default function WallpaperClient() {
   };
 
   const generateCSS = () => {
-    const previewBubbles = layout.bubbles.slice(0, 8);
-    const previewBokeh = layout.bokeh.slice(0, 10);
+    const warm = hue < 45 || hue > 330;
+    const md = Math.min(fullW, fullH);
+    const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+    // Radii in % of each side, so a circle stays round at this aspect ratio.
+    const ellipse = (r: number) => `ellipse ${pct((r * md) / fullW)} ${pct((r * md) / fullH)}`;
 
-    const bubbleLayers = previewBubbles
-      .map(
-        (b) =>
-          `radial-gradient(circle at ${(b.x * 100).toFixed(1)}% ${(b.y * 100).toFixed(1)}%, rgba(255,255,255,${(b.op * 0.7).toFixed(2)}) 0%, hsla(${Math.round((b.hueShift + hue) % 360)}, 80%, 80%, ${(b.op * 0.25).toFixed(2)}) ${(b.r * 60).toFixed(0)}%, transparent ${(b.r * 130).toFixed(0)}%)`
-      )
-      .join(",\n    ");
+    const bubbleLayers = layout.bubbles.slice(0, 10).flatMap((b) => [
+      `radial-gradient(${ellipse(b.r * 0.16)} at ${pct(b.x - (b.r * md * 0.36) / fullW)} ${pct(b.y - (b.r * md * 0.42) / fullH)}, rgba(255,255,255,${Math.min(b.op + 0.3, 0.95).toFixed(2)}), transparent)`,
+      `radial-gradient(${ellipse(b.r)} at ${pct(b.x)} ${pct(b.y)}, rgba(255,255,255,0.02) 0 78%, hsla(${Math.round(b.hueShift)}, 85%, 85%, ${(b.op * 0.5).toFixed(2)}) 95%, transparent 100%)`,
+    ]);
 
-    const bokehLayers = previewBokeh
-      .map(
-        (bk) =>
-          `radial-gradient(circle at ${(bk.x * 100).toFixed(1)}% ${(bk.y * 100).toFixed(1)}%, rgba(255,255,255,${bk.op.toFixed(2)}), transparent ${(bk.r * 200).toFixed(0)}%)`
-      )
-      .join(",\n    ");
+    const bokehLayers = env === "night"
+      ? layout.bokeh.filter((b) => b.y < 0.8).map(
+          (b) => `radial-gradient(${ellipse(0.0025)} at ${pct(b.x)} ${pct(b.y)}, rgba(255,255,255,${(0.4 + b.op * 2).toFixed(2)}), transparent)`
+        )
+      : layout.bokeh.slice(0, 16).map(
+          (b) => `radial-gradient(${ellipse(b.r)} at ${pct(b.x)} ${pct(b.y)}, rgba(255,255,255,${(b.op * 0.6).toFixed(2)}) 0 90%, transparent)`
+        );
 
-    let baseGradient: string;
+    const sx = pct(sunX[sun]);
+    let scene: string[];
     if (env === "underwater") {
-      baseGradient = `linear-gradient(to bottom, hsl(${hue}, 78%, 58%) 0%, hsl(${hue}, 72%, 32%) 50%, hsl(${hue + 8}, 78%, 12%) 100%)`;
+      scene = [
+        `radial-gradient(ellipse 70% 60% at ${sx} -5%, hsla(${hue}, 90%, 90%, 0.75), transparent)`,
+        `linear-gradient(hsl(${hue}, 75%, 62%), hsl(${hue + 3}, 78%, 38%) 35%, hsl(${hue + 12}, 85%, 9%))`,
+      ];
     } else if (env === "night") {
-      baseGradient = `linear-gradient(to bottom, hsl(${hue + 5}, 60%, 7%) 0%, hsl(${hue}, 52%, 14%) 55%, hsl(${hue - 8}, 46%, 24%) 100%)`;
+      scene = [`linear-gradient(hsl(${hue + 10}, 60%, 6%), hsl(${hue}, 50%, 13%) 60%, hsl(${hue - 10}, 45%, 22%))`];
     } else {
-      baseGradient = `linear-gradient(to bottom, hsl(${hue}, 82%, 52%) 0%, hsl(${hue}, 65%, 72%) 40%, hsl(${hue}, 35%, 90%) 75%, hsl(${hue}, 20%, 97%) 100%)`;
+      const sy = warm ? "60%" : "15%";
+      scene = [
+        `radial-gradient(circle at ${sx} ${sy}, #fff 0 2%, rgba(255,250,235,0.6) 6%, transparent 35%)`,
+        warm
+          ? `linear-gradient(hsl(${hue + 225}, 40%, 36%), hsl(${hue + 335}, 55%, 62%) 35%, hsl(${hue + 12}, 92%, 70%) 62%, hsl(${hue + 30}, 95%, 82%))`
+          : `linear-gradient(hsl(${hue + 5}, 78%, 42%), hsl(${hue}, 68%, 66%) 45%, hsl(${hue - 5}, 50%, 85%) 80%, hsl(${hue - 10}, 40%, 93%))`,
+      ];
     }
 
-    return `/* Frutiger Aero Wallpaper CSS — approximation of the PNG render */
-/* Iridescent bubble rims, clouds, rays and aurora require the canvas PNG export */
+    return `/* Frutiger Aero Wallpaper CSS: a lightweight version of the PNG */
+/* Clouds, light rays, hills, caustics and aurora are only in the PNG download */
 .frutiger-aero-wallpaper {
   width: 100%;
   aspect-ratio: ${fullW} / ${fullH};
   background:
-    ${bubbleLayers},
-    ${bokehLayers},
-    ${baseGradient};
+    ${[...bubbleLayers, ...bokehLayers, ...scene].join(",\n    ")};
 }`;
   };
 
@@ -522,7 +731,7 @@ export default function WallpaperClient() {
   return (
     <ToolLayout
       title="Aero Wallpaper Generator"
-      description="Generate the iconic Frutiger Aero wallpaper — glowing skies, floating iridescent bubbles, drifting clouds, underwater god-rays and aurora nights. Download a high-res PNG or copy an approximate CSS background."
+      description="Generate the iconic Frutiger Aero wallpaper — sunlit clouds, green hills, underwater light and aurora nights, with floating iridescent bubbles. Download a high-res PNG or copy a lightweight CSS background."
       controls={
         <>
           <ControlGroup title="Scene" icon={Mountain}>
@@ -643,7 +852,7 @@ export default function WallpaperClient() {
               </div>
               {cloudsAvailable && (
                 <div>
-                  <Label>Cloud Count: {cloudCount[0]}</Label>
+                  <Label>Cloud Cover: {cloudCount[0]}/8</Label>
                   <Slider value={cloudCount} onValueChange={(v) => { setCloudCount(v); setScene("custom"); }} max={8} min={0} step={1} className="mt-2" />
                 </div>
               )}

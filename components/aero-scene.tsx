@@ -15,11 +15,11 @@ const SKY =
 
 const IRIDESCENT =
   "conic-gradient(from 210deg," +
-  " hsla(0, 90%, 78%, 0.75), hsla(45, 90%, 78%, 0.75), hsla(130, 80%, 72%, 0.75)," +
-  " hsla(200, 90%, 75%, 0.75), hsla(270, 85%, 80%, 0.75), hsla(320, 90%, 80%, 0.75), hsla(0, 90%, 78%, 0.75))";
+  " hsla(0, 75%, 82%, 0.65), hsla(45, 75%, 82%, 0.65), hsla(130, 65%, 78%, 0.65)," +
+  " hsla(200, 75%, 80%, 0.65), hsla(270, 70%, 84%, 0.65), hsla(320, 75%, 84%, 0.65), hsla(0, 75%, 82%, 0.65))";
 
 const RIM_MASK =
-  "radial-gradient(closest-side, transparent 75%, #000 82%, #000 96%, transparent 100%)";
+  "radial-gradient(closest-side, transparent 88%, #000 92%, #000 97%, transparent 100%)";
 
 function Bubble({
   size,
@@ -57,7 +57,7 @@ function Bubble({
           inset: 0,
           borderRadius: "50%",
           background:
-            "radial-gradient(circle at 32% 28%, rgba(255,255,255,0.55), rgba(255,255,255,0.06) 55%, transparent 74%)",
+            "radial-gradient(closest-side, rgba(255,255,255,0.03) 70%, rgba(255,255,255,0.3) 97%, transparent)",
           boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.35)",
         }}
       />
@@ -77,13 +77,13 @@ function Bubble({
       <div
         style={{
           position: "absolute",
-          top: "14%",
-          left: "20%",
+          top: "12%",
+          left: "16%",
           width: "34%",
-          height: "24%",
+          height: "20%",
           borderRadius: "50%",
-          background: "radial-gradient(ellipse, rgba(255,255,255,0.9), transparent)",
-          transform: "rotate(-18deg)",
+          background: "radial-gradient(closest-side, rgba(255,255,255,0.9) 45%, transparent)",
+          transform: "rotate(-34deg)",
         }}
       />
     </div>
