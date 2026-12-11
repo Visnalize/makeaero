@@ -1,6 +1,7 @@
 "use client";
 
 import { AeroBackground } from "@/components/aero-background";
+import { cn } from "@/lib/utils";
 import { CodeOutput } from "@/components/code-output";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,14 +18,38 @@ import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
-const huePresets: Record<string, number> = {
-  blue: 210,
-  "dark blue": 225,
-  purple: 270,
-  teal: 185,
-  green: 140,
-  graphite: 220,
+// The 16 Windows 7 glass colors, same values as Aero Home.
+const glassColors: Record<string, string> = {
+  sky: "#aad1fb",
+  twilight: "#5986ca",
+  sea: "#61d4d7",
+  leaf: "#6bc35b",
+  lime: "#b3e165",
+  sun: "#fcec8a",
+  pumpkin: "#f0b85b",
+  ruby: "#d35352",
+  fuchsia: "#fb83cb",
+  blush: "#fbd7f9",
+  violet: "#9f81bf",
+  lavender: "#d9c8db",
+  taupe: "#cbc2a5",
+  chocolate: "#8c6a6b",
+  slate: "#ababab",
+  frost: "#e9e9e9",
 };
+
+const hexToRgb = (hex: string) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
+
+function hueToRgb(hue: number) {
+  const s = 0.65;
+  const l = 0.52;
+  const f = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return `${f(0)} ${f(8)} ${f(4)}`;
+}
 
 // The document icon shipped inline in the copied HTML so the window has no
 // external asset dependency.
@@ -42,23 +67,74 @@ const TITLE_H = 30;
 const MENU_H = 29;
 const STATUS_H = 24;
 
+function PreviewTaskbar({
+  tint,
+  opacity,
+  title,
+  active,
+}: {
+  tint: string;
+  opacity: number;
+  title: string;
+  active: boolean;
+}) {
+  return (
+    <div
+      aria-hidden
+      className="right-0 bottom-0 left-0 absolute flex items-center gap-1.5 px-1.5 h-10"
+      style={{
+        background: `linear-gradient(to bottom, rgba(255,255,255,0.45), rgba(255,255,255,0.12) 50%, rgba(0,0,0,0.12) 51%), rgb(${tint} / ${opacity})`,
+        backdropFilter: "blur(14px) saturate(1.6)",
+        WebkitBackdropFilter: "blur(14px) saturate(1.6)",
+        borderTop: "1px solid rgba(255,255,255,0.75)",
+        boxShadow: "inset 0 1px 0 rgba(0,0,0,0.25)",
+      }}
+    >
+      <span
+        className="inline-block rounded-full w-8 h-8 shrink-0"
+        style={{
+          background: "radial-gradient(circle at 35% 30%, #eafff9, #12c6a6 55%, #0a7d67 100%)",
+          boxShadow: "inset 0 -2px 4px rgba(0,0,0,0.3), 0 0 8px rgba(255,255,255,0.6), 0 1px 2px rgba(0,0,0,0.4)",
+        }}
+      />
+      <span
+        className="flex items-center gap-1.5 px-2 rounded max-w-[180px] h-8 text-[12px] text-white truncate"
+        style={{
+          background: active
+            ? "linear-gradient(to bottom, rgba(255,255,255,0.55), rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.1) 51%)"
+            : "linear-gradient(to bottom, rgba(255,255,255,0.3), rgba(255,255,255,0.08))",
+          border: "1px solid rgba(255,255,255,0.6)",
+          boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.25)",
+          textShadow: "0 0 4px rgba(0,0,0,0.8)",
+        }}
+      >
+        <span className="truncate">{title}</span>
+      </span>
+      <span className="ml-auto px-2 text-[11px] text-white" style={{ textShadow: "0 0 4px rgba(0,0,0,0.8)" }}>
+        12:00 PM
+      </span>
+    </div>
+  );
+}
+
 export default function WindowGlassClient() {
   const [windowTitle, setWindowTitle] = useState("Untitled - Notepad");
   const [windowWidth, setWindowWidth] = useState([520]);
   const [windowHeight, setWindowHeight] = useState([360]);
-  const [selectedHue, setSelectedHue] = useState("blue");
+  const [selectedColor, setSelectedColor] = useState("sky");
   const [customHue, setCustomHue] = useState([210]);
   const [glassOpacity, setGlassOpacity] = useState([0.6]);
   const [borderRadius, setBorderRadius] = useState([8]);
   const [showMenuBar, setShowMenuBar] = useState(true);
   const [showStatusBar, setShowStatusBar] = useState(false);
   const [active, setActive] = useState(true);
+  const [showTaskbar, setShowTaskbar] = useState(true);
   const [content, setContent] = useState(
     "This Aero window is pure CSS — no images, no libraries.\nCopy the CSS and HTML and drop it anywhere."
   );
 
-  const getCurrentHue = () =>
-    selectedHue === "custom" ? customHue[0] : huePresets[selectedHue];
+  const getCurrentTint = () =>
+    selectedColor === "custom" ? hueToRgb(customHue[0]) : hexToRgb(glassColors[selectedColor]);
 
   const bodyMinHeight = Math.max(
     60,
@@ -70,7 +146,7 @@ export default function WindowGlassClient() {
   );
 
   const generateCSS = () => {
-    const hue = getCurrentHue();
+    const tint = getCurrentTint();
     const opacity = glassOpacity[0];
     const radius = borderRadius[0];
     const width = windowWidth[0];
@@ -82,12 +158,12 @@ export default function WindowGlassClient() {
    --------------------------------------------------------------- */
 
 .aero-window {
-  --hue: ${hue};
+  --tint: ${tint};
   --radius: ${radius}px;
   --glass-opacity: ${opacity};
   /* Alpha is baked into the tint so the colour stays vivid while the gloss
      highlights (layered on top) render at full strength. */
-  --glass: hsl(var(--hue) 65% 52% / var(--glass-opacity));
+  --glass: rgb(var(--tint) / var(--glass-opacity));
   --frame: 9px;
 
   position: relative;
@@ -99,7 +175,7 @@ export default function WindowGlassClient() {
   color: #1b1b1b;
   box-shadow:
     0 18px 44px rgba(0, 0, 0, 0.5),
-    0 0 26px hsl(var(--hue) 90% 58% / 0.28),
+    0 0 26px rgb(var(--tint) / 0.28),
     0 0 0 1px rgba(0, 0, 0, 0.55),
     inset 0 0 0 1px rgba(255, 255, 255, 0.95),
     inset 0 0 30px rgba(255, 255, 255, 0.28);
@@ -344,7 +420,7 @@ export default function WindowGlassClient() {
 .aero-window.inactive::before {
   background:
     linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08) 44%, rgba(255, 255, 255, 0) 46%),
-    hsl(var(--hue) 14% 84%);
+    color-mix(in srgb, rgb(var(--tint)) 20%, #d4d4d4);
   opacity: 0.82;
 }
 .aero-window.inactive .aero-titlebar-text {
@@ -451,24 +527,27 @@ export default function WindowGlassClient() {
               <div>
                 <Label>Glass Color</Label>
                 <div className="flex items-center gap-2">
-                  <Select value={selectedHue} onValueChange={setSelectedHue}>
+                  <Select value={selectedColor} onValueChange={setSelectedColor}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {Object.keys(huePresets).map((key) => (
+                      {Object.entries(glassColors).map(([key, hex]) => (
                         <SelectItem key={key} value={key}>
-                          {key.charAt(0).toUpperCase() + key.slice(1)}
+                          <span className="flex items-center gap-2">
+                            <span className="inline-block border border-black/20 rounded-sm w-3 h-3" style={{ background: hex }} />
+                            {key.charAt(0).toUpperCase() + key.slice(1)}
+                          </span>
                         </SelectItem>
                       ))}
                       <SelectItem value="custom">(Custom)</SelectItem>
                     </SelectContent>
                   </Select>
                   <Button
-                    variant={selectedHue === "custom" ? "secondary" : "link"}
+                    variant={selectedColor === "custom" ? "secondary" : "link"}
                     onClick={() =>
-                      setSelectedHue(
-                        selectedHue === "custom" ? "blue" : "custom"
+                      setSelectedColor(
+                        selectedColor === "custom" ? "sky" : "custom"
                       )
                     }
                   >
@@ -477,7 +556,7 @@ export default function WindowGlassClient() {
                 </div>
               </div>
 
-              {selectedHue === "custom" && (
+              {selectedColor === "custom" && (
                 <div>
                   <Label>Custom Hue: {customHue[0]}°</Label>
                   <Slider
@@ -549,6 +628,15 @@ export default function WindowGlassClient() {
                   />
                   <span className="text-sm">Active (focused)</span>
                 </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showTaskbar}
+                    onChange={(e) => setShowTaskbar(e.target.checked)}
+                    className="rounded"
+                  />
+                  <span className="text-sm">Taskbar (preview only)</span>
+                </label>
               </div>
             </CardContent>
           </Card>
@@ -561,7 +649,10 @@ export default function WindowGlassClient() {
             <CardContent>
               <AeroBackground
                 variant="preview"
-                className="relative flex justify-center items-center p-8 rounded-xl min-h-[400px] overflow-auto"
+                className={cn(
+                  "relative flex justify-center items-center p-8 rounded-xl min-h-[400px] overflow-auto",
+                  showTaskbar && "pb-16",
+                )}
               >
                 <style>{generateCSS()}</style>
                 <div className={active ? "aero-window" : "aero-window inactive"}>
@@ -605,6 +696,14 @@ export default function WindowGlassClient() {
                     </div>
                   )}
                 </div>
+                {showTaskbar && (
+                  <PreviewTaskbar
+                    tint={getCurrentTint()}
+                    opacity={glassOpacity[0]}
+                    title={windowTitle}
+                    active={active}
+                  />
+                )}
               </AeroBackground>
             </CardContent>
           </Card>

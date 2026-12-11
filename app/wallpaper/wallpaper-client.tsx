@@ -2,6 +2,8 @@
 
 import { AeroBackground } from "@/components/aero-background";
 import { CodeOutput } from "@/components/code-output";
+import { DownloadTip } from "@/components/download-tip";
+import { AERO_HOME_URL, isAndroid } from "@/lib/links";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -24,6 +26,7 @@ const resolutionPresets: Record<string, { label: string; w: number; h: number }>
   qhd: { label: "Desktop 2K (2560×1440)", w: 2560, h: 1440 },
   square: { label: "Square (1080×1080)", w: 1080, h: 1080 },
   mobile: { label: "Mobile (1080×1920)", w: 1080, h: 1920 },
+  phone: { label: "Modern phone (1080×2400)", w: 1080, h: 2400 },
 };
 
 const colorPresets: Record<string, { label: string; hue: number }> = {
@@ -392,6 +395,7 @@ function drawWallpaper(canvas: HTMLCanvasElement, w: number, h: number, o: DrawO
 
 export default function WallpaperClient() {
   const [resolution, setResolution] = useState("hd");
+  const [showAeroHomeTip, setShowAeroHomeTip] = useState(false);
   const [scene, setScene] = useState("clearSky");
   const [env, setEnv] = useState<Env>("day");
   const [selectedColor, setSelectedColor] = useState("sky");
@@ -469,6 +473,7 @@ export default function WallpaperClient() {
     link.download = `frutiger-aero-wallpaper-${fullW}x${fullH}.png`;
     link.href = offscreen.toDataURL("image/png");
     link.click();
+    if (isAndroid()) setShowAeroHomeTip(true);
   };
 
   const generateCSS = () => {
@@ -731,6 +736,13 @@ export default function WallpaperClient() {
                 <Download className="mr-2 w-4 h-4" />
                 Download {fullW}×{fullH} PNG
               </Button>
+              {showAeroHomeTip && (
+                <DownloadTip
+                  text="Pair it with a Windows 7 style home screen:"
+                  linkLabel="Get Aero Home"
+                  href={AERO_HOME_URL}
+                />
+              )}
             </CardContent>
           </Card>
         </div>

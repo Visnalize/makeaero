@@ -65,6 +65,7 @@ const features = [
         <span className="absolute inset-0 flex justify-center items-center font-bold text-green-950 text-xs">
           Accept
         </span>
+        <div className="home-sheen" />
       </div>
     ),
   },
@@ -76,7 +77,7 @@ const features = [
       "Generate glossy orb effects — as CSS code or as an image with your own logo embedded inside.",
     preview: (
       <div
-        className="relative rounded-full w-16 h-16"
+        className="relative rounded-full w-16 h-16 home-float"
         style={{
           background: "radial-gradient(circle at 35% 35%, rgba(255,255,255,0.6), oklch(65% 0.15 245) 50%, oklch(35% 0.15 245) 100%)",
           boxShadow: "inset 0 -4px 8px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.3)",
@@ -103,7 +104,7 @@ const features = [
     description:
       "Generate Windows 7 Aero-style glass window frames with customizable content and glass effects.",
     preview: (
-      <div className="rounded-md w-32 overflow-hidden" style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>
+      <div className="relative rounded-md w-32 overflow-hidden" style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>
         <div
           className="flex items-center gap-1 px-1.5 h-5"
           style={{
@@ -118,6 +119,7 @@ const features = [
           </div>
         </div>
         <div className="bg-white h-10" />
+        <div className="home-sheen" />
       </div>
     ),
   },
@@ -137,7 +139,7 @@ const features = [
         }}
       >
         <div
-          className="absolute rounded-full w-6 h-6"
+          className="absolute rounded-full w-6 h-6 home-bubble"
           style={{
             top: "20%",
             left: "20%",
@@ -147,11 +149,11 @@ const features = [
           }}
         />
         <div
-          className="absolute rounded-full w-3 h-3"
+          className="absolute rounded-full w-3 h-3 home-bubble [animation-delay:-1.5s]"
           style={{ top: "55%", left: "60%", background: "rgba(255,255,255,0.5)" }}
         />
         <div
-          className="absolute rounded-full w-2 h-2"
+          className="absolute rounded-full w-2 h-2 home-bubble [animation-delay:-3s]"
           style={{ top: "35%", left: "70%", background: "rgba(255,255,255,0.4)" }}
         />
       </div>
@@ -174,7 +176,7 @@ const features = [
           }}
         />
         <div
-          className="absolute inset-0 rounded-full"
+          className="absolute inset-0 rounded-full home-spin"
           style={{
             padding: "3px",
             background:

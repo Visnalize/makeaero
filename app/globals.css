@@ -167,6 +167,17 @@ pre {
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
+.aero-home-banner {
+  color: #fff;
+  background: linear-gradient(to bottom, #12a98d, #0a7d67);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+[data-hide-aero-home] .aero-home-banner {
+  display: none;
+}
+
 /* Active nav pill — dark enough for white text to clear AA */
 .aero-nav-active {
   background: linear-gradient(to bottom, #0a8168, #064a39);
@@ -371,4 +382,43 @@ input[type="checkbox"] {
   body {
     @apply bg-background text-foreground;
   }
+}
+
+.home-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: home-sheen 4s ease-in-out infinite;
+}
+.home-float { animation: home-float 4s ease-in-out infinite; }
+.home-bubble { animation: home-bubble 4.5s ease-in-out infinite; }
+.home-spin { animation: home-spin 8s linear infinite; }
+
+.group:hover .home-sheen { animation-duration: 1.6s; }
+.group:hover .home-float { animation-duration: 1.8s; }
+.group:hover .home-bubble { animation-duration: 2.2s; }
+.group:hover .home-spin { animation-duration: 2.5s; }
+
+@keyframes home-sheen {
+  0%, 30% { transform: translateX(-120%); }
+  70%, 100% { transform: translateX(120%); }
+}
+@keyframes home-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes home-bubble {
+  0% { transform: translateY(6px) scale(0.9); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-14px) scale(1.05); opacity: 0; }
+}
+@keyframes home-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-sheen, .home-float, .home-bubble, .home-spin { animation: none; }
 }

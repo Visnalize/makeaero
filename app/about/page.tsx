@@ -1,3 +1,4 @@
+import { AERO_HOME_URL, BRICK_1100_URL, WIN7_SIMU_URL } from "@/lib/links";
 import type { Metadata } from "next";
 import {
   SITE_NAME,
@@ -100,7 +101,16 @@ export default function AboutPage() {
           </a>
           , the maker behind{" "}
           <a
-            href="https://visnalize.com/win7simu"
+            href={AERO_HOME_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-brand-dark hover:underline"
+          >
+            Aero Home
+          </a>
+          ,{" "}
+          <a
+            href={WIN7_SIMU_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="text-brand-dark hover:underline"
@@ -109,7 +119,7 @@ export default function AboutPage() {
           </a>{" "}
           and{" "}
           <a
-            href="https://visnalize.com/brick1100"
+            href={BRICK_1100_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="text-brand-dark hover:underline"

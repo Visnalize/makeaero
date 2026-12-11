@@ -3,6 +3,8 @@ import { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { AeroScene } from "@/components/aero-scene";
+import { AeroHomeBanner } from "@/components/aero-home-banner";
+import { bannerInitScript } from "@/lib/banner";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -33,9 +35,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: bannerInitScript }} />
+      </head>
       <body>
         <AeroScene />
+        <AeroHomeBanner />
         <SiteHeader />
         <main>{children}</main>
         <SiteFooter />
