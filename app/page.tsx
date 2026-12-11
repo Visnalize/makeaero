@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SITE_NAME, SITE_URL, defaultOpenGraph, defaultTwitter, websiteJsonLd } from "@/lib/seo";
 import { AeroBackground } from "@/components/aero-background";
 import Link from "next/link";
-import { MousePointerClick, Circle, AppWindow, Image as ImageIcon, CircleUser } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 
 const HOME_TITLE = `${SITE_NAME} - Frutiger Aero Style Generator`;
 const HOME_DESCRIPTION =
@@ -44,7 +44,6 @@ export const metadata: Metadata = {
 const features = [
   {
     href: "/button",
-    icon: MousePointerClick,
     title: "Button Generator",
     description:
       "Create authentic Frutiger Aero-style buttons with customizable sizes, colors, and glossy effects.",
@@ -71,7 +70,6 @@ const features = [
   },
   {
     href: "/orb",
-    icon: Circle,
     title: "Glossy Orb Generator",
     description:
       "Generate glossy orb effects — as CSS code or as an image with your own logo embedded inside.",
@@ -99,7 +97,6 @@ const features = [
   },
   {
     href: "/window-glass",
-    icon: AppWindow,
     title: "Window Glass Generator",
     description:
       "Generate Windows 7 Aero-style glass window frames with customizable content and glass effects.",
@@ -125,7 +122,6 @@ const features = [
   },
   {
     href: "/wallpaper",
-    icon: ImageIcon,
     title: "Wallpaper Generator",
     description:
       "Generate the iconic Frutiger Aero desktop wallpaper — glowing sky gradients, iridescent bubbles, and bokeh light.",
@@ -161,7 +157,6 @@ const features = [
   },
   {
     href: "/pfp",
-    icon: CircleUser,
     title: "PFP Generator",
     description:
       "Make a glossy Aero profile picture — your photo, initials, or an emoji on a dreamy scene with an iridescent bubble rim.",
@@ -199,57 +194,42 @@ const features = [
 
 export default function HomePage() {
   return (
-    <AeroBackground variant="page" className="flex flex-col px-6 py-16 min-h-[calc(100vh-3.5rem)]">
+    <AeroBackground variant="page" className="flex flex-col px-4 sm:px-6 py-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }}
       />
-      <div className="mx-auto w-full max-w-4xl">
-        {/* Hero */}
-        <div className="mb-16 text-center">
-          <h1 className="aero-title mb-4 font-bold text-5xl">
-            Make Aero
-          </h1>
-          <p className="aero-subtitle mx-auto max-w-xl text-lg">
-            Your go-to tools for creating authentic Frutiger Aero styles -
-            glossy buttons, shiny orbs, and glass window frames, all
-            customizable and filled with nostalgia.
+      <div className="mx-auto w-full max-w-5xl">
+        <div className="mb-10 text-center">
+          <h1 className="aero-title mb-4 font-bold text-4xl sm:text-5xl">Make Aero</h1>
+          <p className="aero-subtitle mx-auto max-w-xl sm:text-lg">
+            Free tools for Frutiger Aero art: glossy buttons, orbs, glass windows,
+            wallpapers and profile pictures. Change every detail, then download a
+            PNG or copy the CSS.
           </p>
-          <p className="mt-2 text-slate-700 text-sm">
-            A project by{" "}
-            <a href="https://visnalize.com" target="_blank" className="text-brand-dark hover:underline">
-              Visnalize
-            </a>
-          </p>
+          <a href="#tools" className="inline-flex items-center gap-2 mt-6 px-6 py-2.5 rounded-full font-semibold aero-btn">
+            Pick a tool
+            <ArrowDown className="w-4 h-4" />
+          </a>
         </div>
 
-        {/* Feature cards */}
-        <div className="gap-6 grid md:grid-cols-3">
+        <div id="tools" className="flex flex-wrap justify-center gap-6 scroll-mt-20">
           {features.map((feature) => (
             <Link
               key={feature.href}
               href={feature.href}
-              className="group block"
+              className="group block w-full sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
             >
-              <div className="aero-glass p-6 h-full transition-all group-hover:-translate-y-1 duration-300 group-hover:shadow-[0_16px_40px_rgba(29,84,148,0.28)]">
-                <div className="flex items-center gap-3 mb-4">
-                  <div
-                    className="flex justify-center items-center rounded-xl w-9 h-9 text-white shrink-0"
-                    style={{
-                      background: "linear-gradient(to bottom, #16c6a6, #0a8f75)",
-                      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 3px rgba(10,100,82,0.4)",
-                    }}
-                  >
-                    <feature.icon className="w-5 h-5" />
-                  </div>
-                  <h2 className="font-semibold text-slate-800">{feature.title}</h2>
+              <div className="flex flex-col p-6 h-full transition-all group-hover:-translate-y-1 duration-300 aero-glass group-hover:shadow-[0_16px_40px_rgba(29,84,148,0.28)]">
+                <div className="flex justify-center items-center mb-5 rounded-xl h-36 aero-stage">
+                  <div className="scale-[1.35]">{feature.preview}</div>
                 </div>
-                <div className="flex justify-center items-center py-6">
-                  {feature.preview}
-                </div>
-                <p className="text-slate-700 text-sm leading-relaxed">
-                  {feature.description}
-                </p>
+                <h2 className="mb-2 font-semibold text-[#0a3d62] text-lg">{feature.title}</h2>
+                <p className="flex-1 text-slate-700 text-sm leading-relaxed">{feature.description}</p>
+                <span className="inline-flex items-center gap-1 mt-4 font-semibold text-brand-dark text-sm">
+                  Open
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </span>
               </div>
             </Link>
           ))}

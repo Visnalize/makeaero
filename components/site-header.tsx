@@ -1,20 +1,14 @@
 "use client";
 
 import GitHub from "@/components/icon/github";
+import { TOOLS } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-const navLinks = [
-  { href: "/button", label: "Button" },
-  { href: "/orb", label: "Glossy Orb" },
-  { href: "/window-glass", label: "Window Glass" },
-  { href: "/wallpaper", label: "Wallpaper" },
-  { href: "/pfp", label: "PFP" },
-  { href: "/about", label: "About" },
-];
+const navLinks = [...TOOLS, { href: "/about", label: "About" }];
 
 const socialLinks = [
   {

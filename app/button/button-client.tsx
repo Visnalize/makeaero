@@ -1,9 +1,11 @@
 "use client";
 
+import { ControlGroup, ToolCheckbox, ToolLayout } from "@/components/tool-layout";
+import { Palette, Ruler, Sparkles, Type } from "lucide-react";
+
 import { AeroBackground } from "@/components/aero-background";
 import { CodeOutput } from "@/components/code-output";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -191,26 +193,15 @@ ${shineSweep ? `
 
   const glow = glowIntensity[0];
 
-  return (
-    <AeroBackground variant="page" className="flex flex-col px-6 py-10 min-h-[calc(100vh-3.5rem)]">
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-8 text-center">
-          <h1 className="aero-title mb-3 font-bold text-4xl">
-            Frutiger Aero Button Generator
-          </h1>
-          <p className="aero-subtitle mx-auto mb-2 max-w-xl">
-            Create authentic Frutiger Aero-style buttons with customizable
-            sizes, colors, and effects using the OKLCH color system.
-          </p>
-        </div>
+  const buttonHTML = `<button class="frutiger-aero-button ${buttonSize}">${buttonText}</button>`;
 
-        <div className="gap-8 grid lg:grid-cols-2">
-          {/* Controls */}
-          <Card className="aero-glass">
-            <CardHeader>
-              <CardTitle>Button Customization</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
+  return (
+    <ToolLayout
+      title="Frutiger Aero Button Generator"
+      description="Create authentic Frutiger Aero-style buttons with customizable sizes, colors, and effects using the OKLCH color system."
+      controls={
+        <>
+          <ControlGroup title="Text" icon={Type}>
               <div>
                 <Label htmlFor="text">Button Text</Label>
                 <Input
@@ -220,7 +211,27 @@ ${shineSweep ? `
                   placeholder="Enter button text"
                 />
               </div>
-
+              <div>
+                <Label htmlFor="font">Font</Label>
+                <Select value={font} onValueChange={(v) => setFont(v as keyof typeof fontPresets)}>
+                  <SelectTrigger id="font">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(fontPresets).map(([key, preset]) => (
+                      <SelectItem key={key} value={key}>
+                        {preset.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="mt-1 text-slate-600 text-xs">
+                  The real Frutiger typeface inspired this era&apos;s UI fonts —
+                  Myriad Pro is its closest widely-available relative.
+                </p>
+              </div>
+          </ControlGroup>
+          <ControlGroup title="Size & Shape" icon={Ruler}>
               <div>
                 <Label htmlFor="size">Size</Label>
                 <ToggleGroup
@@ -235,7 +246,6 @@ ${shineSweep ? `
                   <ToggleGroupItem value="large">Large</ToggleGroupItem>
                 </ToggleGroup>
               </div>
-
               <div>
                 <Label htmlFor="shape">Shape</Label>
                 <ToggleGroup
@@ -252,7 +262,8 @@ ${shineSweep ? `
                   ))}
                 </ToggleGroup>
               </div>
-
+          </ControlGroup>
+          <ControlGroup title="Color" icon={Palette}>
               <div>
                 <Label htmlFor="hue">Color</Label>
                 <div className="flex items-center gap-2">
@@ -286,7 +297,6 @@ ${shineSweep ? `
                   </Button>
                 </div>
               </div>
-
               {selectedHue === "custom" && (
                 <div>
                   <Label>Custom Hue: {customHue[0]}°</Label>
@@ -306,7 +316,6 @@ ${shineSweep ? `
                   />
                 </div>
               )}
-
               <div>
                 <Label>Color Saturation: {saturation[0].toFixed(2)}</Label>
                 <Slider
@@ -318,7 +327,8 @@ ${shineSweep ? `
                   className="mt-2"
                 />
               </div>
-
+          </ControlGroup>
+          <ControlGroup title="Effects" icon={Sparkles}>
               <div>
                 <Label>Bottom Glow Intensity: {glow.toFixed(2)}</Label>
                 <Slider
@@ -330,48 +340,11 @@ ${shineSweep ? `
                   className="mt-2"
                 />
               </div>
-
-              <div>
-                <Label htmlFor="font">Font</Label>
-                <Select value={font} onValueChange={(v) => setFont(v as keyof typeof fontPresets)}>
-                  <SelectTrigger id="font">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(fontPresets).map(([key, preset]) => (
-                      <SelectItem key={key} value={key}>
-                        {preset.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="mt-1 text-slate-600 text-xs">
-                  The real Frutiger typeface inspired this era&apos;s UI fonts —
-                  Myriad Pro is its closest widely-available relative.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="shine"
-                  checked={shineSweep}
-                  onChange={(e) => setShineSweep(e.target.checked)}
-                  className="rounded"
-                />
-                <Label htmlFor="shine" className="cursor-pointer">
-                  Diagonal Glass Shine Sweep
-                </Label>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Preview */}
-          <Card className="aero-glass">
-            <CardHeader>
-              <CardTitle>Live Preview</CardTitle>
-            </CardHeader>
-            <CardContent>
+              <ToolCheckbox checked={shineSweep} onChange={setShineSweep}>Diagonal Glass Shine Sweep</ToolCheckbox>
+          </ControlGroup>
+        </>
+      }
+      preview={
               <AeroBackground
                 variant="preview"
                 className="relative flex justify-center items-center p-16 rounded-xl min-h-[400px]"
@@ -381,25 +354,19 @@ ${shineSweep ? `
                   {buttonText}
                 </button>
               </AeroBackground>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="my-8">
-          <CodeOutput
-            code={generateCSS()}
-            language="css"
-            copyButtons={[
-              { label: "Copy CSS", text: generateCSS() },
-              {
-                label: "Copy HTML",
-                text: `<button class="frutiger-aero-button ${buttonSize}">${buttonText}</button>`,
-                variant: "outline",
-              },
-            ]}
-          />
-        </div>
-      </div>
-    </AeroBackground>
+      }
+      actions={[
+        { kind: "copy", label: "Copy CSS", text: generateCSS() },
+        { kind: "copy", label: "Copy HTML", text: buttonHTML },
+      ]}
+      code={
+        <CodeOutput
+          blocks={[
+            { label: "CSS", code: generateCSS(), language: "css" },
+            { label: "HTML", code: buttonHTML, language: "html" },
+          ]}
+        />
+      }
+    />
   );
 }

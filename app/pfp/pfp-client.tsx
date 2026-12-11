@@ -1,8 +1,10 @@
 "use client";
 
+import { ControlGroup, ToolCheckbox, ToolLayout } from "@/components/tool-layout";
+import { CircleUser, Mountain, Sparkles, Ruler } from "lucide-react";
+
 import { AeroBackground } from "@/components/aero-background";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -14,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Download, Shuffle, Upload } from "lucide-react";
+import { Shuffle, Upload } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Shape = "circle" | "squircle";
@@ -395,40 +397,12 @@ export default function PfpClient() {
   };
 
   return (
-    <AeroBackground variant="page" className="flex flex-col px-6 py-10 min-h-[calc(100vh-3.5rem)]">
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-8 text-center">
-          <h1 className="aero-title mb-3 font-bold text-4xl">
-            Aero PFP Generator
-          </h1>
-          <p className="aero-subtitle mx-auto mb-2 max-w-xl">
-            Make a glossy Frutiger Aero profile picture — your photo, initials or
-            an emoji on a dreamy Aero scene, finished with a shiny sheen and an
-            iridescent bubble rim. Download a transparent PNG.
-          </p>
-        </div>
-
-        <div className="gap-8 grid lg:grid-cols-2">
-          {/* Controls */}
-          <Card className="aero-glass">
-            <CardHeader>
-              <CardTitle>PFP Customization</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div>
-                <Label>Shape</Label>
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  value={shape}
-                  onValueChange={(v) => v && setShape(v as Shape)}
-                  className="justify-start"
-                >
-                  <ToggleGroupItem value="circle">Circle</ToggleGroupItem>
-                  <ToggleGroupItem value="squircle">Rounded Square</ToggleGroupItem>
-                </ToggleGroup>
-              </div>
-
+    <ToolLayout
+      title="Aero PFP Generator"
+      description="Make a glossy Frutiger Aero profile picture — your photo, initials or an emoji on a dreamy Aero scene, finished with a shiny sheen and an iridescent bubble rim. Download a transparent PNG."
+      controls={
+        <>
+          <ControlGroup title="Content" icon={CircleUser}>
               <div>
                 <Label>Content</Label>
                 <ToggleGroup
@@ -443,7 +417,6 @@ export default function PfpClient() {
                   <ToggleGroupItem value="image">Image</ToggleGroupItem>
                 </ToggleGroup>
               </div>
-
               {content === "initials" && (
                 <div className="gap-3 grid grid-cols-[1fr_auto]">
                   <div>
@@ -468,7 +441,6 @@ export default function PfpClient() {
                   </div>
                 </div>
               )}
-
               {content === "emoji" && (
                 <div>
                   <Label htmlFor="emoji">Emoji</Label>
@@ -480,7 +452,6 @@ export default function PfpClient() {
                   />
                 </div>
               )}
-
               {content === "image" && (
                 <div>
                   <Label>Photo / Logo</Label>
@@ -507,7 +478,8 @@ export default function PfpClient() {
                   </div>
                 </div>
               )}
-
+          </ControlGroup>
+          <ControlGroup title="Background" icon={Mountain}>
               <div>
                 <Label htmlFor="scene">Background</Label>
                 <div className="flex items-center gap-2">
@@ -537,7 +509,6 @@ export default function PfpClient() {
                   </Button>
                 </div>
               </div>
-
               {useCustomHue && (
                 <div>
                   <Label>Custom Hue: {customHue[0]}°</Label>
@@ -551,7 +522,29 @@ export default function PfpClient() {
                   />
                 </div>
               )}
-
+              <Button
+                variant="aeroSoft"
+                onClick={() => setSeed(Math.floor(Math.random() * 1_000_000))}
+                className="w-full"
+              >
+                <Shuffle className="mr-2 w-4 h-4" />
+                Shuffle Background
+              </Button>
+          </ControlGroup>
+          <ControlGroup title="Finish" icon={Sparkles}>
+              <div>
+                <Label>Shape</Label>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  value={shape}
+                  onValueChange={(v) => v && setShape(v as Shape)}
+                  className="justify-start"
+                >
+                  <ToggleGroupItem value="circle">Circle</ToggleGroupItem>
+                  <ToggleGroupItem value="squircle">Rounded Square</ToggleGroupItem>
+                </ToggleGroup>
+              </div>
               <div>
                 <Label>Rim</Label>
                 <ToggleGroup
@@ -566,7 +559,6 @@ export default function PfpClient() {
                   <ToggleGroupItem value="bubble">Iridescent</ToggleGroupItem>
                 </ToggleGroup>
               </div>
-
               <div>
                 <Label>Gloss Sheen: {gloss[0].toFixed(2)}</Label>
                 <Slider
@@ -578,7 +570,8 @@ export default function PfpClient() {
                   className="mt-2"
                 />
               </div>
-
+          </ControlGroup>
+          <ControlGroup title="Export Size" icon={Ruler}>
               <div>
                 <Label htmlFor="size">Export Size</Label>
                 <Select value={size} onValueChange={setSize}>
@@ -594,24 +587,10 @@ export default function PfpClient() {
                   </SelectContent>
                 </Select>
               </div>
-
-              <Button
-                variant="aeroSoft"
-                onClick={() => setSeed(Math.floor(Math.random() * 1_000_000))}
-                className="w-full"
-              >
-                <Shuffle className="mr-2 w-4 h-4" />
-                Shuffle Background
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Preview */}
-          <Card className="aero-glass">
-            <CardHeader>
-              <CardTitle>Live Preview</CardTitle>
-            </CardHeader>
-            <CardContent>
+          </ControlGroup>
+        </>
+      }
+      preview={
               <AeroBackground
                 variant="preview"
                 className="flex justify-center items-center p-8 rounded-xl min-h-[400px]"
@@ -634,14 +613,8 @@ export default function PfpClient() {
                   />
                 </div>
               </AeroBackground>
-              <Button onClick={handleDownload} variant="aero" className="mt-4 w-full">
-                <Download className="mr-2 w-4 h-4" />
-                Download {S}×{S} PNG
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AeroBackground>
+      }
+      actions={[{ kind: "download", label: `Download ${S}×${S} PNG`, onClick: handleDownload }]}
+    />
   );
 }

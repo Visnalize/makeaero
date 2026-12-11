@@ -41,12 +41,15 @@ pre {
     inset 0 0 0 1px rgba(255, 255, 255, 0.25);
   position: relative;
   overflow: hidden;
+  isolation: isolate;
 }
 
-/* Top gloss highlight that catches the light like real Aero glass */
+/* Top gloss highlight that catches the light like real Aero glass.
+   z-index -1 keeps it under the panel's text instead of washing it out. */
 .aero-glass::before {
   content: "";
   position: absolute;
+  z-index: -1;
   top: 0;
   left: 0;
   right: 0;

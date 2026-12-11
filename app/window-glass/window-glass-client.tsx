@@ -3,7 +3,8 @@
 import { AeroBackground } from "@/components/aero-background";
 import { cn } from "@/lib/utils";
 import { CodeOutput } from "@/components/code-output";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ControlGroup, ToolCheckbox, ToolLayout } from "@/components/tool-layout";
+import { AppWindow, Palette, Ruler, Type } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -459,26 +460,12 @@ export default function WindowGlassClient() {
   };
 
   return (
-    <AeroBackground variant="page" className="flex flex-col px-6 py-10 min-h-[calc(100vh-3.5rem)]">
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-8 text-center">
-          <h1 className="aero-title mb-3 font-bold text-4xl">
-            Window Glass Generator
-          </h1>
-          <p className="aero-subtitle mx-auto mb-2 max-w-xl">
-            Generate a self-contained Aero glass window — title bar, glossy
-            caption buttons, menu bar, content and status bar. No frameworks, no
-            images: just copy the CSS and HTML.
-          </p>
-        </div>
-
-        <div className="gap-8 grid lg:grid-cols-2">
-          {/* Controls */}
-          <Card className="aero-glass">
-            <CardHeader>
-              <CardTitle>Window Customization</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
+    <ToolLayout
+      title="Window Glass Generator"
+      description="Generate a self-contained Aero glass window — title bar, glossy caption buttons, menu bar, content and status bar. No frameworks, no images: just copy the CSS and HTML."
+      controls={
+        <>
+          <ControlGroup title="Text" icon={Type}>
               <div>
                 <Label htmlFor="title">Window Title</Label>
                 <Input
@@ -488,7 +475,6 @@ export default function WindowGlassClient() {
                   placeholder="Enter window title"
                 />
               </div>
-
               <div>
                 <Label htmlFor="content">Content</Label>
                 <Textarea
@@ -499,31 +485,8 @@ export default function WindowGlassClient() {
                   placeholder="Window body content"
                 />
               </div>
-
-              <div>
-                <Label>Width: {windowWidth[0]}px</Label>
-                <Slider
-                  value={windowWidth}
-                  onValueChange={setWindowWidth}
-                  max={800}
-                  min={300}
-                  step={10}
-                  className="mt-2"
-                />
-              </div>
-
-              <div>
-                <Label>Height: {windowHeight[0]}px</Label>
-                <Slider
-                  value={windowHeight}
-                  onValueChange={setWindowHeight}
-                  max={600}
-                  min={150}
-                  step={10}
-                  className="mt-2"
-                />
-              </div>
-
+          </ControlGroup>
+          <ControlGroup title="Glass" icon={Palette}>
               <div>
                 <Label>Glass Color</Label>
                 <div className="flex items-center gap-2">
@@ -555,7 +518,6 @@ export default function WindowGlassClient() {
                   </Button>
                 </div>
               </div>
-
               {selectedColor === "custom" && (
                 <div>
                   <Label>Custom Hue: {customHue[0]}°</Label>
@@ -575,7 +537,6 @@ export default function WindowGlassClient() {
                   />
                 </div>
               )}
-
               <div>
                 <Label>Glass Opacity: {glassOpacity[0].toFixed(2)}</Label>
                 <Slider
@@ -587,7 +548,30 @@ export default function WindowGlassClient() {
                   className="mt-2"
                 />
               </div>
-
+          </ControlGroup>
+          <ControlGroup title="Size & Shape" icon={Ruler}>
+              <div>
+                <Label>Width: {windowWidth[0]}px</Label>
+                <Slider
+                  value={windowWidth}
+                  onValueChange={setWindowWidth}
+                  max={800}
+                  min={300}
+                  step={10}
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label>Height: {windowHeight[0]}px</Label>
+                <Slider
+                  value={windowHeight}
+                  onValueChange={setWindowHeight}
+                  max={600}
+                  min={150}
+                  step={10}
+                  className="mt-2"
+                />
+              </div>
               <div>
                 <Label>Border Radius: {borderRadius[0]}px</Label>
                 <Slider
@@ -599,54 +583,18 @@ export default function WindowGlassClient() {
                   className="mt-2"
                 />
               </div>
-
+          </ControlGroup>
+          <ControlGroup title="Parts" icon={AppWindow}>
               <div className="gap-x-6 gap-y-3 grid grid-cols-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showMenuBar}
-                    onChange={(e) => setShowMenuBar(e.target.checked)}
-                    className="rounded"
-                  />
-                  <span className="text-sm">Menu Bar</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showStatusBar}
-                    onChange={(e) => setShowStatusBar(e.target.checked)}
-                    className="rounded"
-                  />
-                  <span className="text-sm">Status Bar</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={active}
-                    onChange={(e) => setActive(e.target.checked)}
-                    className="rounded"
-                  />
-                  <span className="text-sm">Active (focused)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showTaskbar}
-                    onChange={(e) => setShowTaskbar(e.target.checked)}
-                    className="rounded"
-                  />
-                  <span className="text-sm">Taskbar (preview only)</span>
-                </label>
+                <ToolCheckbox checked={showMenuBar} onChange={setShowMenuBar}>Menu Bar</ToolCheckbox>
+                <ToolCheckbox checked={showStatusBar} onChange={setShowStatusBar}>Status Bar</ToolCheckbox>
+                <ToolCheckbox checked={active} onChange={setActive}>Active (focused)</ToolCheckbox>
+                <ToolCheckbox checked={showTaskbar} onChange={setShowTaskbar}>Taskbar (preview only)</ToolCheckbox>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Preview */}
-          <Card className="aero-glass">
-            <CardHeader>
-              <CardTitle>Live Preview</CardTitle>
-            </CardHeader>
-            <CardContent>
+          </ControlGroup>
+        </>
+      }
+      preview={
               <AeroBackground
                 variant="preview"
                 className={cn(
@@ -705,21 +653,19 @@ export default function WindowGlassClient() {
                   />
                 )}
               </AeroBackground>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="my-8">
-          <CodeOutput
-            code={generateCSS()}
-            language="css"
-            copyButtons={[
-              { label: "Copy CSS", text: generateCSS() },
-              { label: "Copy HTML", text: generateHTML(), variant: "outline" },
-            ]}
-          />
-        </div>
-      </div>
-    </AeroBackground>
+      }
+      actions={[
+        { kind: "copy", label: "Copy CSS", text: generateCSS() },
+        { kind: "copy", label: "Copy HTML", text: generateHTML() },
+      ]}
+      code={
+        <CodeOutput
+          blocks={[
+            { label: "CSS", code: generateCSS(), language: "css" },
+            { label: "HTML", code: generateHTML(), language: "html" },
+          ]}
+        />
+      }
+    />
   );
 }

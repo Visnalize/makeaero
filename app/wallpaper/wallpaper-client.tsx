@@ -1,11 +1,13 @@
 "use client";
 
+import { ControlGroup, ToolCheckbox, ToolLayout } from "@/components/tool-layout";
+import { Mountain, Palette, Sparkles, Ruler } from "lucide-react";
+
 import { AeroBackground } from "@/components/aero-background";
 import { CodeOutput } from "@/components/code-output";
 import { DownloadTip } from "@/components/download-tip";
 import { AERO_HOME_URL, isAndroid } from "@/lib/links";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -15,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { Shuffle, Download } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Env = "day" | "underwater" | "night";
@@ -518,26 +520,12 @@ export default function WallpaperClient() {
   const cloudsAvailable = env === "day";
 
   return (
-    <AeroBackground variant="page" className="flex flex-col px-6 py-10 min-h-[calc(100vh-3.5rem)]">
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-8 text-center">
-          <h1 className="aero-title mb-3 font-bold text-4xl">
-            Aero Wallpaper Generator
-          </h1>
-          <p className="aero-subtitle mx-auto mb-2 max-w-xl">
-            Generate the iconic Frutiger Aero wallpaper — glowing skies, floating
-            iridescent bubbles, drifting clouds, underwater god-rays and aurora
-            nights. Download a high-res PNG or copy an approximate CSS background.
-          </p>
-        </div>
-
-        <div className="gap-8 grid lg:grid-cols-2">
-          {/* Controls */}
-          <Card className="aero-glass">
-            <CardHeader>
-              <CardTitle>Wallpaper Customization</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
+    <ToolLayout
+      title="Aero Wallpaper Generator"
+      description="Generate the iconic Frutiger Aero wallpaper — glowing skies, floating iridescent bubbles, drifting clouds, underwater god-rays and aurora nights. Download a high-res PNG or copy an approximate CSS background."
+      controls={
+        <>
+          <ControlGroup title="Scene" icon={Mountain}>
               <div>
                 <Label htmlFor="scene">Scene Preset</Label>
                 <Select value={scene} onValueChange={applyScene}>
@@ -554,23 +542,6 @@ export default function WallpaperClient() {
                   </SelectContent>
                 </Select>
               </div>
-
-              <div>
-                <Label htmlFor="resolution">Resolution</Label>
-                <Select value={resolution} onValueChange={setResolution}>
-                  <SelectTrigger id="resolution">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(resolutionPresets).map(([key, preset]) => (
-                      <SelectItem key={key} value={key}>
-                        {preset.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
               <div>
                 <Label htmlFor="env">Environment</Label>
                 <Select
@@ -592,7 +563,23 @@ export default function WallpaperClient() {
                   </SelectContent>
                 </Select>
               </div>
-
+              {env !== "night" && (
+                <div>
+                  <Label htmlFor="sun">Sun Position</Label>
+                  <Select value={sun} onValueChange={(v) => { setSun(v as SunPos); setScene("custom"); }}>
+                    <SelectTrigger id="sun">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="left">Left</SelectItem>
+                      <SelectItem value="center">Center</SelectItem>
+                      <SelectItem value="right">Right</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+          </ControlGroup>
+          <ControlGroup title="Colors" icon={Palette}>
               <div>
                 <Label htmlFor="color">
                   {env === "underwater" ? "Water Color" : env === "night" ? "Sky Tint" : "Sky Color"}
@@ -628,7 +615,6 @@ export default function WallpaperClient() {
                   </Button>
                 </div>
               </div>
-
               {selectedColor === "custom" && (
                 <div>
                   <Label>Custom Hue: {customHue[0]}°</Label>
@@ -645,40 +631,22 @@ export default function WallpaperClient() {
                   />
                 </div>
               )}
-
-              {env !== "night" && (
-                <div>
-                  <Label htmlFor="sun">Sun Position</Label>
-                  <Select value={sun} onValueChange={(v) => { setSun(v as SunPos); setScene("custom"); }}>
-                    <SelectTrigger id="sun">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="left">Left</SelectItem>
-                      <SelectItem value="center">Center</SelectItem>
-                      <SelectItem value="right">Right</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
+          </ControlGroup>
+          <ControlGroup title="Elements" icon={Sparkles}>
               <div>
                 <Label>Bubble Count: {bubbleCount[0]}</Label>
                 <Slider value={bubbleCount} onValueChange={(v) => { setBubbleCount(v); setScene("custom"); }} max={24} min={0} step={1} className="mt-2" />
               </div>
-
               <div>
                 <Label>{env === "night" ? "Star" : "Bokeh"} Count: {bokehCount[0]}</Label>
                 <Slider value={bokehCount} onValueChange={(v) => { setBokehCount(v); setScene("custom"); }} max={100} min={0} step={5} className="mt-2" />
               </div>
-
               {cloudsAvailable && (
                 <div>
                   <Label>Cloud Count: {cloudCount[0]}</Label>
                   <Slider value={cloudCount} onValueChange={(v) => { setCloudCount(v); setScene("custom"); }} max={8} min={0} step={1} className="mt-2" />
                 </div>
               )}
-
               <div className="gap-x-6 gap-y-3 grid grid-cols-2">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={showRays} onChange={(e) => { setShowRays(e.target.checked); setScene("custom"); }} className="rounded" />
@@ -715,49 +683,56 @@ export default function WallpaperClient() {
                   <span className="text-sm">Film Grain</span>
                 </label>
               </div>
-
               <Button variant="aeroSoft" onClick={() => setSeed(Math.floor(Math.random() * 1_000_000))} className="w-full">
                 <Shuffle className="mr-2 w-4 h-4" />
                 Shuffle Layout
               </Button>
-            </CardContent>
-          </Card>
-
-          {/* Preview */}
-          <Card className="aero-glass">
-            <CardHeader>
-              <CardTitle>Live Preview</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex justify-center items-center bg-slate-200/40 p-4 rounded-xl min-h-[400px]">
+          </ControlGroup>
+          <ControlGroup title="Export Size" icon={Ruler}>
+              <div>
+                <Label htmlFor="resolution">Resolution</Label>
+                <Select value={resolution} onValueChange={setResolution}>
+                  <SelectTrigger id="resolution">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(resolutionPresets).map(([key, preset]) => (
+                      <SelectItem key={key} value={key}>
+                        {preset.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+          </ControlGroup>
+        </>
+      }
+      preview={
+              <div className="flex justify-center items-center aero-stage p-4 rounded-xl min-h-[300px]">
                 <canvas ref={canvasRef} className="shadow-lg rounded-lg" />
               </div>
-              <Button onClick={handleDownload} variant="aero" className="mt-4 w-full">
-                <Download className="mr-2 w-4 h-4" />
-                Download {fullW}×{fullH} PNG
-              </Button>
-              {showAeroHomeTip && (
-                <DownloadTip
-                  text="Pair it with a Windows 7 style home screen:"
-                  linkLabel="Get Aero Home"
-                  href={AERO_HOME_URL}
-                />
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="my-8">
-          <CodeOutput
-            code={generateCSS()}
-            language="css"
-            copyButtons={[
-              { label: "Copy CSS", text: generateCSS() },
-              { label: "Copy HTML", text: `<div class="frutiger-aero-wallpaper"></div>`, variant: "outline" },
-            ]}
+      }
+      actions={[
+        { kind: "download", label: `Download ${fullW}×${fullH} PNG`, onClick: handleDownload },
+        { kind: "copy", label: "Copy CSS", text: generateCSS() },
+      ]}
+      afterActions={
+        showAeroHomeTip && (
+          <DownloadTip
+            text="Pair it with a Windows 7 style home screen:"
+            linkLabel="Get Aero Home"
+            href={AERO_HOME_URL}
           />
-        </div>
-      </div>
-    </AeroBackground>
+        )
+      }
+      code={
+        <CodeOutput
+          blocks={[
+            { label: "CSS (approximation of the PNG)", code: generateCSS(), language: "css" },
+            { label: "HTML", code: `<div class="frutiger-aero-wallpaper"></div>`, language: "html" },
+          ]}
+        />
+      }
+    />
   );
 }

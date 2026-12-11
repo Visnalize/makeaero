@@ -3,7 +3,6 @@
 import { AeroBackground } from "@/components/aero-background";
 import { CodeOutput } from "@/components/code-output";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -13,10 +12,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Upload } from "lucide-react";
+import { Circle, Image as ImageIcon, Palette, Sparkles, Upload } from "lucide-react";
+import { ControlGroup, ToolLayout } from "@/components/tool-layout";
 
 const huePresets: Record<string, number> = {
   blue: 245,
@@ -399,6 +399,7 @@ export default function OrbClient() {
 
   const sharedControls = (
     <>
+      <ControlGroup title="Shape" icon={Circle}>
       <div>
         <Label htmlFor="orb-style">Style</Label>
         <ToggleGroup
@@ -412,7 +413,6 @@ export default function OrbClient() {
           <ToggleGroupItem value="bubble">Soap Bubble</ToggleGroupItem>
         </ToggleGroup>
       </div>
-
       <div>
         <Label>Orb Size: {orbSize[0]}px</Label>
         <Slider
@@ -424,7 +424,8 @@ export default function OrbClient() {
           className="mt-2"
         />
       </div>
-
+      </ControlGroup>
+      <ControlGroup title="Color" icon={Palette}>
       <div>
         <Label>Color</Label>
         <div className="flex items-center gap-2">
@@ -451,7 +452,6 @@ export default function OrbClient() {
           </Button>
         </div>
       </div>
-
       {selectedHue === "custom" && (
         <div>
           <Label>Custom Hue: {customHue[0]}°</Label>
@@ -471,7 +471,6 @@ export default function OrbClient() {
           />
         </div>
       )}
-
       <div>
         <Label>Color Saturation: {saturation[0].toFixed(2)}</Label>
         <Slider
@@ -483,7 +482,8 @@ export default function OrbClient() {
           className="mt-2"
         />
       </div>
-
+      </ControlGroup>
+      <ControlGroup title="Gloss" icon={Sparkles}>
       <div>
         <Label>Gloss Intensity: {glossIntensity[0].toFixed(2)}</Label>
         <Slider
@@ -495,80 +495,28 @@ export default function OrbClient() {
           className="mt-2"
         />
       </div>
+      </ControlGroup>
     </>
   );
 
+  const orbHTML = `<div class="glossy-orb"></div>`;
+
   return (
-    <AeroBackground variant="page" className="flex flex-col px-6 py-10 min-h-[calc(100vh-3.5rem)]">
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-8 text-center">
-          <h1 className="aero-title mb-3 font-bold text-4xl">
-            Glossy Orb Generator
-          </h1>
-          <p className="aero-subtitle mx-auto mb-2 max-w-xl">
-            Generate glossy Frutiger Aero-style orbs — as pure CSS or as a
-            downloadable image with your own logo.
-          </p>
-        </div>
-
-        <Tabs value={mode} onValueChange={setMode} className="mb-8">
-          <div className="flex justify-center mb-6">
-            <TabsList>
-              <TabsTrigger value="css">CSS Orb</TabsTrigger>
-              <TabsTrigger value="image">Image Orb</TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="css">
-            <div className="gap-8 grid lg:grid-cols-2">
-              <Card className="aero-glass">
-                <CardHeader>
-                  <CardTitle>Orb Customization</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {sharedControls}
-                </CardContent>
-              </Card>
-
-              <Card className="aero-glass">
-                <CardHeader>
-                  <CardTitle>Live Preview</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <AeroBackground
-                    variant="preview"
-                    className="relative flex justify-center items-center p-8 rounded-xl min-h-[400px]"
-                  >
-                    <style>{generateCSS()}</style>
-                    <div className="glossy-orb" />
-                  </AeroBackground>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="my-8">
-              <CodeOutput
-                code={generateCSS()}
-                language="css"
-                copyButtons={[
-                  { label: "Copy CSS", text: generateCSS() },
-                  {
-                    label: "Copy HTML",
-                    text: `<div class="glossy-orb"></div>`,
-                    variant: "outline",
-                  },
-                ]}
-              />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="image">
-            <div className="gap-8 grid lg:grid-cols-2">
-              <Card className="aero-glass">
-                <CardHeader>
-                  <CardTitle>Orb Customization</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
+    <ToolLayout
+      title="Glossy Orb Generator"
+      description="Generate glossy Frutiger Aero-style orbs — as pure CSS or as a downloadable image with your own logo."
+      toolbar={
+        <Tabs value={mode} onValueChange={setMode}>
+          <TabsList>
+            <TabsTrigger value="css">CSS Orb</TabsTrigger>
+            <TabsTrigger value="image">Image Orb</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      }
+      controls={
+        mode === "image" ? (
+          <>
+            <ControlGroup title="Logo" icon={ImageIcon}>
                   <div>
                     <Label>Logo / Image</Label>
                     <div
@@ -606,31 +554,49 @@ export default function OrbClient() {
                       </Button>
                     )}
                   </div>
-                  {sharedControls}
-                </CardContent>
-              </Card>
-
-              <Card className="aero-glass">
-                <CardHeader>
-                  <CardTitle>Preview</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <AeroBackground
-                    variant="preview"
-                    className="relative flex flex-col justify-center items-center gap-6 p-8 rounded-xl min-h-[400px]"
-                  >
-                    <canvas ref={canvasRef} />
-                    <Button onClick={handleDownload} variant="aero">
-                      <Download className="mr-2 w-4 h-4" />
-                      Download PNG
-                    </Button>
-                  </AeroBackground>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-        </Tabs>
-      </div>
-    </AeroBackground>
+            </ControlGroup>
+            {sharedControls}
+          </>
+        ) : (
+          sharedControls
+        )
+      }
+      preview={
+        mode === "image" ? (
+          <AeroBackground
+            variant="preview"
+            className="relative flex justify-center items-center p-8 rounded-xl min-h-[400px]"
+          >
+            <canvas ref={canvasRef} />
+          </AeroBackground>
+        ) : (
+          <AeroBackground
+            variant="preview"
+            className="relative flex justify-center items-center p-8 rounded-xl min-h-[400px]"
+          >
+            <style>{generateCSS()}</style>
+            <div className="glossy-orb" />
+          </AeroBackground>
+        )
+      }
+      actions={
+        mode === "image"
+          ? [{ kind: "download", label: "Download PNG", onClick: handleDownload }]
+          : [
+              { kind: "copy", label: "Copy CSS", text: generateCSS() },
+              { kind: "copy", label: "Copy HTML", text: orbHTML },
+            ]
+      }
+      code={
+        mode === "css" && (
+          <CodeOutput
+            blocks={[
+              { label: "CSS", code: generateCSS(), language: "css" },
+              { label: "HTML", code: orbHTML, language: "html" },
+            ]}
+          />
+        )
+      }
+    />
   );
 }
